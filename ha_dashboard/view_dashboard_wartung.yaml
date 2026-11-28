@@ -1,7 +1,9 @@
 # =============================================================================
 # Home Assistant Dashboard View: Pellet-Tankbuch
-# Voraussetzung: /config/packages/froeling_pellet_tankbuch.yaml
-# Optionale HACS-Karten: lovelace-mushroom, apexcharts-card, card-mod
+# Voraussetzung: 
+#    - /config/packages/froeling_pellet_tankbuch.yaml
+#
+#    - Optionale HACS-Karten: lovelace-mushroom, apexcharts-card, card-mod
 #
 # Einbindung:
 #   - Im Dashboard oben rechts auf ⋮ -> "Raw-Konfigurationseditor" und diesen
