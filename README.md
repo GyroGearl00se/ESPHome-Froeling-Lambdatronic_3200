@@ -97,6 +97,9 @@ packages:
 
 - Dedicated Lovelace cards: <https://github.com/GyroGearl00se/lovelace-froeling-card>
 - Classic Floorplan dashboard & SVGs: `ha_dashboard.yaml` and `ha_dashboard/`
+- Modern Sections views for Logbooks & Maintenance:
+  - `ha_dashboard/view_tankbuch.yaml` (matches `docs/ha_dashboard_tankbuch.png`)
+  - `ha_dashboard/view_wartung.yaml` (matches `docs/ha_dashboard_wartung.png`)
 
 #### Optional Home Assistant Packages (Pellet Logbook & Maintenance Logbook)
 
@@ -118,16 +121,20 @@ This repository includes two restart-safe Home Assistant packages that require n
    homeassistant:
      packages: !include_dir_named packages
    ```
-2. **Copy the desired file(s)** from `ha_dashboard/` into `/config/packages/`:
+2. **Copy the desired package file(s)** from `ha_dashboard/` into `/config/packages/`:
    - `/config/packages/froeling_pellet_tankbuch.yaml`
    - `/config/packages/froeling_wartungsbuch.yaml`
    *(Note: Check the `entity_id` in the reset automation inside `froeling_pellet_tankbuch.yaml` and adjust it if your ESPHome device name differs from `froeling`.)*
 3. **Restart Home Assistant** once so all `input_*` helpers, `script.*`, and `template` sensors are created.
-4. **Optional HACS Frontend Cards** for the modern dashboard views shown above:
+4. **Install the HACS Frontend Cards** used by the dashboard views:
    - `Mushroom Cards` (`lovelace-mushroom`)
    - `ApexCharts Card` (`apexcharts-card`) – for the pellet price & quantity chart
    - `Modern Circular Gauge` (`modern-circular-gauge`) – for the ash & maintenance gauges
    - `card-mod` – for styled history tables
+5. **Import the Lovelace Dashboard Views** from `ha_dashboard/`:
+   - `ha_dashboard/view_tankbuch.yaml` – Pellet-Tankbuch (2-column Sections view)
+   - `ha_dashboard/view_wartung.yaml` – Wartung & Reinigungsbuch (2-column Sections view)
+   - Open your Home Assistant dashboard → **Edit (`✏️`) → `⋮` → Raw configuration editor** and append the view block(s) at the end under `views:` (or copy the individual `type: grid` sections into a Sections view via **Edit section → Show code editor**).
 
 ### Home Assistant Energy Dashboard (Pellet Consumption & Cost Tracking)
 
@@ -159,19 +166,19 @@ I've designed a housing for a Wemos ESP32 & RS232 Adapter. The front section is 
 
 ### Changelog
 
-#### v2.0 (2026-11-27)
-- **ESPHome 2026.10+ / 2026.11 compatibility:** Replaced deprecated `command_throttle` with `turnaround_time: 50ms`, added `refresh: 1d` and parameterized `packages` syntax in `froeling.yaml`.
-- **Generic Heating Circuits (`heizkreise.yaml`):** Supports **HK1–HK18** via `vars: { hk: <1..18> }` including operating mode `select` (with FRA alias mapping for values `6`/`11`/`12`) and exact overheat protection register mapping. Legacy `heizkreis01.yaml` & `heizkreis02.yaml` updated and kept for backwards compatibility.
-- **Expanded Boiler & SP Dual Support (`kessel.yaml`):** Added board temperature, calculated target temperature, boiler control output, burner starts, operating hours (pellet/heating/part-load/log wood), current & max state runtime, `Automatisch Zünden` switch, log-wood pellet delay number, boiler demand, fault binary sensor, and status group text sensor. Verified Saugzug (`address: 13`) vs. Sekundärluft (`address: 12`) live on hardware.
-- **Error Buffer & Safety Inputs (`fehlerpuffer.yaml`):** Added discrete inputs (door contact, STB, emergency stop, boiler release) and single-request 5-register error buffer.
-- **Pellet Feeding & Energy Dashboard (`austragung.yaml`):** Added resettable total (`kg`), total energy (`kWh` at `4.8 kWh/kg` for the HA Energy Dashboard under Gas), disable automatic feeding switch, and minimum stock threshold.
-- **Fixes & Improvements across Modules:** Fixed `S_WORD` signed value types for negative temperatures, removed incorrect `0.5` step on integer (`DEZ = 0`) temperature registers, fixed `solarthermie.yaml` flow unit (`l/h` → `L/h`) + total kWh template sensor, added `Boiler 1 Temperatur Solarreferenz` (`boiler_01.yaml`), and added `state_class` for Home Assistant long-term statistics.
-- **Optional Analog Pressure Sensor (`drucksensor.yaml`):** Added modular ADC pressure sensor with configurable `drucksensor_pin` variable and board-specific ADC1 pin notes.
-- **Home Assistant Logbook Packages:** Added `ha_dashboard/froeling_pellet_tankbuch.yaml` (Pellet Refill Logbook + Energy Dashboard price sensor) and `ha_dashboard/froeling_wartungsbuch.yaml` (Maintenance & Cleaning Logbook) with screenshots and installation guide.
-
-#### v1.0 (Initial Release)
-- Initial ESPHome Modbus RTU (COM2) modular configuration for Fröling Lambdatronic 3200 (`froeling.yaml`, `kessel.yaml`, `austragung.yaml`, `boiler_01.yaml`, `heizkreis01.yaml`, `heizkreis02.yaml`, `puffer_01.yaml`, `solarthermie.yaml`, `zirkulationspumpe.yaml`).
-- Home Assistant SVG Floorplan dashboard (`ha_dashboard.yaml`) and 3D-printed Wemos + MAX3232 magnetic case.
+| Version | Date | Area | Changes |
+|---|---|---|---|
+| **v2.0.1** | 2026-11-28 | Dashboard Views (#58) | Added `ha_dashboard/view_tankbuch.yaml` & `ha_dashboard/view_wartung.yaml` (Sections views matching `docs/` screenshots, standard `froeling.yaml` entity IDs, graceful fallback if `drucksensor.yaml` is unused) |
+| **v2.0.1** | 2026-11-28 | HA Packages | Updated default entity ID in `ha_dashboard/froeling_pellet_tankbuch.yaml` reset automation to `sensor.froeling_pelletverbrauch_resetierbar_gesamt` |
+| **v2.0** | 2026-11-27 | ESPHome Core | ESPHome `2026.10+` / `2026.11` compatibility: replaced `command_throttle` with `turnaround_time: 50ms`, added `refresh: 1d` and parameterized `packages` syntax in `froeling.yaml` |
+| **v2.0** | 2026-11-27 | Heating Circuits | Added generic `heizkreise.yaml` for **HK1–HK18** via `vars: { hk: 1..18 }` incl. operating mode `select` (FRA alias mapping `6`/`11`/`12`) and overheat protection register mapping; updated legacy `heizkreis01.yaml` & `heizkreis02.yaml` |
+| **v2.0** | 2026-11-27 | Boiler & SP Dual | Expanded `kessel.yaml` (board temp, calculated setpoint, control output, burner starts, pellet/heating/part-load/wood hours, current & max state runtime, `Automatisch Zünden` switch, log-wood pellet delay, boiler demand, fault & status group); verified Saugzug (`13`) vs. Sekundärluft (`12`) live on hardware |
+| **v2.0** | 2026-11-27 | Safety & Errors | Added `fehlerpuffer.yaml` (door contact, STB, emergency stop, boiler release + single-request 5-register error buffer & `Fehler aktiv`) |
+| **v2.0** | 2026-11-27 | Pellet Feeding | Expanded `austragung.yaml` (resettable total `kg`, total energy `kWh` at `4.8 kWh/kg` for HA Energy Dashboard under Gas, disable automatic feeding switch, minimum stock threshold) |
+| **v2.0** | 2026-11-27 | Module Fixes | Fixed `S_WORD` signed temperatures, removed wrong `0.5` step on integer (`DEZ = 0`) temperature registers, fixed `solarthermie.yaml` unit (`l/h` → `L/h`) + total kWh sensor, added `Boiler 1 Temperatur Solarreferenz` (`boiler_01.yaml`), added `state_class` across sensors |
+| **v2.0** | 2026-11-27 | Pressure Sensor | Added optional `drucksensor.yaml` (ADC heating pressure sensor with configurable `drucksensor_pin` and board-specific ADC1 pin notes) |
+| **v2.0** | 2026-11-27 | HA Logbooks | Added `ha_dashboard/froeling_pellet_tankbuch.yaml` (Pellet Refill Logbook + Energy Dashboard `€/kWh` price sensor) and `ha_dashboard/froeling_wartungsbuch.yaml` (Maintenance & Cleaning Logbook) with screenshots and setup guide |
+| **v1.0** | Initial | Initial Release | Modular ESPHome Modbus RTU (COM2) config for Fröling Lambdatronic 3200, SVG Floorplan dashboard (`ha_dashboard.yaml`), and 3D-printed Wemos + MAX3232 magnetic case |
 
 ### Contribution
 
