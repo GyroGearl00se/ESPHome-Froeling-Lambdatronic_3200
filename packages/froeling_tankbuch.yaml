@@ -1,0 +1,215 @@
+# =============================================================================
+# Fröling Pellet-Tankbuch (Home Assistant Package)
+# Ablageort: /config/packages/froeling_pellet_tankbuch.yaml
+#
+# Voraussetzungen:
+#   - ESPHome: froeling.yaml + austragung.yaml (esphome.name: froeling)
+#   - Heizwert-Standard: 4,8 kWh/kg (ENplus A1 Holzpellets)
+# =============================================================================
+
+input_datetime:
+  froeling_betankung_datum:
+    name: "Fröling Betankung Datum"
+    has_date: true
+    has_time: false
+    icon: mdi:calendar
+
+  froeling_zaehler_letzter_reset:
+    name: "Fröling Zähler letzter Reset"
+    has_date: true
+    has_time: false
+    icon: mdi:restart
+
+input_number:
+  froeling_betankung_menge_kg:
+    name: "Fröling Betankung Menge"
+    min: 0
+    max: 30000
+    step: 10
+    initial: 0
+    unit_of_measurement: "kg"
+    mode: box
+    icon: mdi:weight-kilogram
+
+  froeling_betankung_preis_eur:
+    name: "Fröling Betankung Gesamtpreis"
+    min: 0
+    max: 25000
+    step: 0.01
+    initial: 0
+    unit_of_measurement: "€"
+    mode: box
+    icon: mdi:currency-eur
+
+input_text:
+  froeling_betankung_lieferant:
+    name: "Fröling Betankung Lieferant / Notiz"
+    max: 120
+    icon: mdi:truck-delivery-outline
+
+script:
+  froeling_pellet_betankung_speichern:
+    alias: "Fröling: Pellet-Betankung speichern"
+    icon: mdi:content-save-plus
+    mode: single
+    sequence:
+      - condition: template
+        value_template: >
+          {{ (states('input_number.froeling_betankung_menge_kg') | float(0)) > 0
+             and (states('input_number.froeling_betankung_preis_eur') | float(0)) > 0 }}
+      - event: froeling_pellet_betankung_hinzufuegen
+        event_data:
+          datum: >-
+            {% set d = states('input_datetime.froeling_betankung_datum') %}
+            {{ d if d not in ['unknown', 'unavailable', ''] else now().strftime('%Y-%m-%d') }}
+          kg: "{{ states('input_number.froeling_betankung_menge_kg') | float(0) | round(0) | int }}"
+          preis: "{{ states('input_number.froeling_betankung_preis_eur') | float(0) | round(2) }}"
+          notiz: "{{ states('input_text.froeling_betankung_lieferant') | trim }}"
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.froeling_betankung_menge_kg
+        data:
+          value: 0
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.froeling_betankung_preis_eur
+        data:
+          value: 0
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.froeling_betankung_lieferant
+        data:
+          value: ""
+
+  froeling_pellet_letzte_betankung_loeschen:
+    alias: "Fröling: Letzte Betankung löschen"
+    icon: mdi:undo
+    mode: single
+    sequence:
+      - event: froeling_pellet_betankung_loeschen
+
+automation:
+  # Merkt sich automatisch das Datum, sobald der resetierbare Pelletzähler auf 0 zurückgesetzt wird
+  - id: froeling_zaehler_reset_erkennung
+    alias: "Fröling: Pelletzähler-Reset automatisch merken"
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.froeling_pelletverbrauch_resetierbar_gesamt
+    conditions:
+      - condition: template
+        value_template: >
+          {% set alt = trigger.from_state.state | float(-1) if trigger.from_state else -1 %}
+          {% set neu = trigger.to_state.state | float(-1) if trigger.to_state else -1 %}
+          {{ alt > 50 and neu >= 0 and neu < 20 }}
+    actions:
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.froeling_zaehler_letzter_reset
+        data:
+          date: "{{ now().strftime('%Y-%m-%d') }}"
+
+template:
+  # Dauerhafter Verlaufsspeicher (überlebt HA-Neustarts)
+  - trigger:
+      - trigger: event
+        event_type: froeling_pellet_betankung_hinzufuegen
+      - trigger: event
+        event_type: froeling_pellet_betankung_loeschen
+    sensor:
+      - name: "Fröling Pellet-Tankbuch"
+        unique_id: froeling_pellet_tankbuch
+        icon: mdi:book-open-variant
+        state: >
+          {% set alt = this.attributes.get('eintraege', []) if this is defined and this.attributes is defined else [] %}
+          {% if trigger.event.event_type == 'froeling_pellet_betankung_hinzufuegen' %}
+            {{ (alt | length) + 1 }}
+          {% elif trigger.event.event_type == 'froeling_pellet_betankung_loeschen' %}
+            {{ [0, (alt | length) - 1] | max }}
+          {% else %}
+            {{ alt | length }}
+          {% endif %}
+        attributes:
+          eintraege: >
+            {% set alt = this.attributes.get('eintraege', []) if this is defined and this.attributes is defined else [] %}
+            {% if trigger.event.event_type == 'froeling_pellet_betankung_hinzufuegen' %}
+              {% set kg = trigger.event.data.kg | float(0) %}
+              {% set preis = trigger.event.data.preis | float(0) %}
+              {% set eur_t = (preis / (kg / 1000.0)) | round(2) if kg > 0 else 0 %}
+              {% set ct_kwh = ((preis / (kg * 4.8)) * 100.0) | round(2) if kg > 0 else 0 %}
+              {% set neu = {
+                'datum': trigger.event.data.datum,
+                'kg': kg | round(0) | int,
+                'preis': preis | round(2),
+                'eur_pro_t': eur_t,
+                'ct_kwh': ct_kwh,
+                'notiz': trigger.event.data.notiz | default('', true)
+              } %}
+              {{ alt + [neu] }}
+            {% elif trigger.event.event_type == 'froeling_pellet_betankung_loeschen' %}
+              {{ alt[:-1] if (alt | length) > 0 else [] }}
+            {% else %}
+              {{ alt }}
+            {% endif %}
+
+  # Abgeleitete Kennzahlen & Preis-Sensor für das Home Assistant Energy Dashboard
+  - sensor:
+      - name: "Fröling Pelletpreis aktuell €/t"
+        unique_id: froeling_pelletpreis_aktuell_eur_t
+        unit_of_measurement: "€/t"
+        state_class: measurement
+        icon: mdi:tag-outline
+        state: >
+          {% set l = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum', reverse=true) | list %}
+          {{ l[0].eur_pro_t | float(0) | round(2) if l | length > 0 else 0 }}
+
+      - name: "Fröling Pelletpreis Durchschnitt €/t"
+        unique_id: froeling_pelletpreis_durchschnitt_eur_t
+        unit_of_measurement: "€/t"
+        state_class: measurement
+        icon: mdi:chart-line
+        state: >
+          {% set l = state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or [] %}
+          {% set kg = l | sum(attribute='kg') | float(0) %}
+          {% set eur = l | sum(attribute='preis') | float(0) %}
+          {{ (eur / (kg / 1000.0)) | round(2) if kg > 0 else 0 }}
+
+      - name: "Fröling Pelletpreis aktuell €/kWh"
+        unique_id: froeling_pelletpreis_aktuell_eur_kwh
+        unit_of_measurement: "€/kWh"
+        state_class: measurement
+        icon: mdi:fire
+        state: >
+          {% set eur_t = states('sensor.froling_pelletpreis_aktuell_eur_t') | float(0) %}
+          {{ (eur_t / 4800.0) | round(4) if eur_t > 0 else 0 }}
+
+      - name: "Fröling Pelletlager Wert aktuell"
+        unique_id: froeling_pelletlager_wert_aktuell
+        unit_of_measurement: "€"
+        device_class: monetary
+        state_class: measurement
+        icon: mdi:silo
+        state: >
+          {% set rest_t = states('sensor.froeling_pelletlager_restbestand') | float(0) %}
+          {% set eur_t = states('sensor.froling_pelletpreis_aktuell_eur_t') | float(0) %}
+          {{ (rest_t * eur_t) | round(2) }}
+
+      - name: "Fröling Pellets getankt gesamt"
+        unique_id: froeling_pellets_getankt_gesamt
+        unit_of_measurement: "kg"
+        device_class: weight
+        state_class: total
+        icon: mdi:weight-kilogram
+        state: >
+          {% set l = state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or [] %}
+          {{ (l | sum(attribute='kg') | float(0)) | round(0) | int }}
+
+      - name: "Fröling Pelletkosten gesamt"
+        unique_id: froeling_pelletkosten_gesamt
+        unit_of_measurement: "€"
+        device_class: monetary
+        state_class: total
+        icon: mdi:cash-multiple
+        state: >
+          {% set l = state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or [] %}
+          {{ (l | sum(attribute='preis') | float(0)) | round(2) }}
