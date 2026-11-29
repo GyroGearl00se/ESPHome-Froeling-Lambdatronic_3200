@@ -378,18 +378,22 @@ sections:
         entities:
           - entity: input_boolean.froeling_push_geraet_1_aktiv
             name: Gerät 1 aktiv
-          - entity: input_text.froeling_push_geraet_1
-            name: Gerät 1 (notify.mobile_app_...)
+          - entity: input_select.froeling_push_geraet_1
+            name: Gerät 1 auswählen
           - type: divider
           - entity: input_boolean.froeling_push_geraet_2_aktiv
             name: Gerät 2 aktiv
-          - entity: input_text.froeling_push_geraet_2
-            name: Gerät 2 (notify.mobile_app_...)
+          - entity: input_select.froeling_push_geraet_2
+            name: Gerät 2 auswählen
           - type: divider
           - entity: input_boolean.froeling_push_geraet_3_aktiv
             name: Gerät 3 aktiv
-          - entity: input_text.froeling_push_geraet_3
-            name: Gerät 3 (optional)
+          - entity: input_select.froeling_push_geraet_3
+            name: Gerät 3 auswählen (optional)
+          - type: divider
+          - entity: script.froeling_push_geraete_aktualisieren
+            name: Geräte-Liste neu einlesen
+            action_name: Aktualisieren
 
       - type: entities
         title: Push-Kategorien & Grenzwerte
