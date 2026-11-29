@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fröling O2 Live</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #1c1c1c;
+      --card: #242424;
+      --border: rgba(255, 255, 255, 0.1);
+      --fg: #e5e7eb;
+      --muted: #9ca3af;
+      --primary: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 12px;
+      font-size: 13px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .box-label { color: var(--muted); font-size: 11px; }
+    .box-val {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-family: ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    canvas { width: 100%; height: 225px; display: block; }
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend { display: flex; gap: 14px; align-items: center; }
+    .line-solid { display: inline-block; width: 16px; height: 2px; background: var(--primary); vertical-align: middle; margin-right: 4px; }
+    .line-dash { display: inline-block; width: 16px; border-top: 2px dashed var(--muted); vertical-align: middle; margin-right: 4px; }
+    .dot-live {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      margin-right: 5px;
+    }
+    @media (max-width: 520px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <div class="box">
+      <div class="box-label">Rest-O₂ (Live)</div>
+      <div id="o2Out" class="box-val">-- %</div>
+    </div>
+    <div class="box">
+      <div class="box-label">Siegert (HA)</div>
+      <div id="siegertOut" class="box-val">-- %</div>
+    </div>
+    <div class="box">
+      <div class="box-label">Real (Kessel)</div>
+      <div id="realOut" class="box-val">-- %</div>
+    </div>
+    <div class="box">
+      <div class="box-label">Status</div>
+      <div id="statusOut" style="font-size:12px; font-weight:700; margin-top:4px;">Verbinde…</div>
+    </div>
+  </div>
+
+  <canvas id="chart"></canvas>
+
+  <div class="footer">
+    <div class="legend">
+      <span><span class="line-solid"></span>Realer Wirkungsgrad</span>
+      <span><span class="line-dash"></span>Siegert-Formel</span>
+    </div>
+    <span id="metaOut"><span class="dot-live"></span>Warte auf HA-Sensoren…</span>
+  </div>
+
+  <script>
+    const o2Out = document.getElementById('o2Out');
+    const siegertOut = document.getElementById('siegertOut');
+    const realOut = document.getElementById('realOut');
+    const statusOut = document.getElementById('statusOut');
+    const metaOut = document.getElementById('metaOut');
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+
+    let liveO2 = 8.5;
+    let abgasTemp = 168.0;
+    let haSiegert = null;
+    let connected = false;
+
+    const luftTemp = 16.5;
+    const A2 = 0.68, B = 0.007;
+
+    function siegertEff(o2) {
+      const dT = Math.max(10, abgasTemp - luftTemp);
+      const qA = dT * (A2 / (21 - o2) + B);
+      return Math.max(0, Math.min(100, 100 - qA));
+    }
+
+    function realEff(o2) {
+      const s = siegertEff(o2);
+      if (o2 >= 6.5) return s;
+      const deficit = 6.5 - o2;
+      return Math.max(40, s - Math.pow(deficit, 1.85) * 1.9);
+    }
+
+    const fmt = (n) => n.toFixed(1).replace('.', ',') + ' %';
+
+    function updateUI() {
+      const s = haSiegert !== null ? haSiegert : siegertEff(liveO2);
+      const r = realEff(liveO2);
+
+      o2Out.textContent = fmt(liveO2);
+      siegertOut.textContent = fmt(s);
+      realOut.textContent = fmt(r);
+
+      if (liveO2 < 6.0) {
+        statusOut.textContent = 'Luftmangel (CO/Ruß!)';
+        statusOut.style.color = realOut.style.color = '#ef4444';
+      } else if (liveO2 <= 10.0) {
+        statusOut.textContent = 'Optimaler Betrieb';
+        statusOut.style.color = realOut.style.color = '#22c55e';
+      } else if (liveO2 <= 13.0) {
+        statusOut.textContent = 'Luftüberschuss';
+        statusOut.style.color = realOut.style.color = '#f59e0b';
+      } else {
+        statusOut.textContent = 'Starker Wärmeverlust';
+        statusOut.style.color = realOut.style.color = '#ef4444';
+      }
+
+      metaOut.innerHTML = connected
+        ? `<span class="dot-live"></span>Live · Abgas ${abgasTemp.toFixed(0)} °C`
+        : `Keine HA-Verbindung (nur im Dashboard live)`;
+
+      draw();
+    }
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width, H = rect.height;
+      const pad = { top: 14, right: 14, bottom: 24, left: 38 };
+      const cw = W - pad.left - pad.right;
+      const ch = H - pad.top - pad.bottom;
+      const minO2 = 2, maxO2 = 19, minEff = 60, maxEff = 96;
+
+      const xOf = (o2) => pad.left + ((Math.max(minO2, Math.min(maxO2, o2)) - minO2) / (maxO2 - minO2)) * cw;
+      const yOf = (eff) => pad.top + ((maxEff - Math.max(minEff, Math.min(maxEff, eff))) / (maxEff - minEff)) * ch;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Zonen
+      ctx.globalAlpha = 0.1;
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(xOf(2), pad.top, xOf(6) - xOf(2), ch);
+      ctx.fillStyle = '#22c55e'; ctx.fillRect(xOf(6.5), pad.top, xOf(10) - xOf(6.5), ch);
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(xOf(12), pad.top, xOf(19) - xOf(12), ch);
+      ctx.globalAlpha = 1;
+
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ef4444'; ctx.fillText('Luftmangel', (xOf(2) + xOf(6)) / 2, pad.top + 12);
+      ctx.fillStyle = '#22c55e'; ctx.fillText('Optimal', (xOf(6.5) + xOf(10)) / 2, pad.top + 12);
+      ctx.fillStyle = '#f59e0b'; ctx.fillText('Überschussluft', (xOf(12) + xOf(19)) / 2, pad.top + 12);
+
+      // Gitter
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.fillStyle = '#9ca3af';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [60, 70, 80, 90].forEach((v) => {
+        const y = yOf(v);
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+        ctx.fillText(v + '%', pad.left - 5, y);
+      });
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      [2, 5, 8.5, 12, 15, 18].forEach((o) => {
+        const x = xOf(o);
+        ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, pad.top + ch); ctx.stroke();
+        ctx.fillText(String(o).replace('.', ',') + '%', x, pad.top + ch + 5);
+      });
+
+      // Siegert gestrichelt
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      for (let o = minO2; o <= maxO2; o += 0.2) {
+        const x = xOf(o), y = yOf(siegertEff(o));
+        o === minO2 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Real durchgezogen
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let o = minO2; o <= maxO2; o += 0.2) {
+        const x = xOf(o), y = yOf(realEff(o));
+        o === minO2 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Live-Punkt
+      const cx = xOf(liveO2);
+      const cy = yOf(realEff(liveO2));
+      const dotColor = liveO2 < 6 ? '#ef4444' : (liveO2 <= 10 ? '#22c55e' : '#f59e0b');
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, pad.top); ctx.lineTo(cx, pad.top + ch); ctx.stroke();
+
+      // Leuchtring um Live-Punkt
+      ctx.fillStyle = dotColor;
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = dotColor;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    function readHomeAssistant() {
+      try {
+        const ha = window.parent?.document?.querySelector('home-assistant');
+        const states = ha?.hass?.states;
+        if (!states) return;
+
+        const o2State = parseFloat(states['sensor.froeling_restsauerstoffgehalt']?.state);
+        const abgasState = parseFloat(states['sensor.froeling_abgastemperatur']?.state);
+        const siegertState = parseFloat(states['sensor.froling_feuerungswirkungsgrad']?.state);
+
+        if (!isNaN(o2State)) {
+          liveO2 = o2State;
+          connected = true;
+        }
+        if (!isNaN(abgasState) && abgasState > 20) abgasTemp = abgasState;
+        haSiegert = !isNaN(siegertState) ? siegertState : null;
+      } catch (e) {
+        connected = false;
+      }
+      updateUI();
+    }
+
+    window.addEventListener('resize', draw);
+    setInterval(readHomeAssistant, 2000);
+    readHomeAssistant();
+  </script>
+</body>
+</html>
