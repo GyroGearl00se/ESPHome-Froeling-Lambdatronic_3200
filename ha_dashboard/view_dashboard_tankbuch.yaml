@@ -1,80 +1,483 @@
 # =============================================================================
-# Home Assistant Dashboard View: Pellet-Tankbuch
-# Voraussetzung: 
-#    - /config/packages/froeling_pellet_tankbuch.yaml
+# Home Assistant Dashboard View: Austragung & Tankbuch
 #
-#    - Optionale HACS-Karten: lovelace-mushroom, apexcharts-card, card-mod
+# Voraussetzungen:
+#   - ESPHome: austragung.yaml (esphome.name: froeling)
+#   - Home Assistant Package: /config/packages/froeling_pellet_tankbuch.yaml
+#   - HACS-Karten: ha-floorplan, lovelace-mushroom, apexcharts-card, card-mod
 #
 # Einbindung:
-#   - Im Dashboard oben rechts auf ⋮ -> "Raw-Konfigurationseditor" und diesen
-#     Block unter `views:` am Ende (mit 2 Leerzeichen Einrückung) anfügen.
-#   - Alternativ in einer bestehenden "Abschnitte"-Ansicht die beiden
-#     `type: grid`-Blöcke einzeln über "Abschnitt anpassen -> Code-Editor"
-#     einfügen.
+#   - Neue Ansicht erstellen -> Stift -> ⋮ -> "In YAML bearbeiten" -> komplett
+#     einfügen -> Speichern.
+#   - Oder im Raw-Konfigurationseditor unter `views:` (mit `- ` vor `title:`
+#     und 2 Leerzeichen Einrückung).
 #     MV 28112026
 # =============================================================================
 
-  - title: Pellet-Tankbuch
-    path: tankbuch
-    icon: mdi:book-open-variant
-    type: sections
-    max_columns: 2
-    sections:
-      # -----------------------------------------------------------------------
-      # Abschnitt 1 (Links): Kennzahlen & Preis-/Mengen-Diagramm
-      # -----------------------------------------------------------------------
-      - type: grid
-        cards:
-          - type: heading
-            heading: Pellet-Tankbuch
-            heading_style: title
-            icon: mdi:book-open-variant
-            grid_options:
-              columns: full
+title: Austragung & Tankbuch
+path: austragung-tankbuch
+icon: mdi:silo
+type: sections
+max_columns: 2
+sections:
+  # ---------------------------------------------------------------------------
+  # Abschnitt 1 (Links): Austragung, Lagerbestand & Verbrauch
+  # ---------------------------------------------------------------------------
+  - type: grid
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        grid_options:
+          columns: full
+        config:
+          image: /local/froeling/froeling_austragung.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_pelletlager_restbestand
+                - sensor.froeling_resetierbarer_t_zaehler
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" :
+                  Number(entity.state).toFixed(2) + "t"}
+            - entities:
+                - sensor.froeling_fuellstand_im_pelletsbehaelter
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" :
+                  Math.round(Number(entity.state)) + "%"}
 
-          - type: custom:mushroom-entity-card
-            entity: sensor.froling_pelletpreis_aktuell_eur_t
-            name: Aktuell €/t
-            icon: mdi:tag-outline
-            icon_color: amber
-            grid_options:
-              columns: 6
+      - type: custom:mushroom-template-card
+        entity: sensor.froling_pellet_tankbuch
+        icon: mdi:truck-delivery-outline
+        grid_options:
+          columns: full
+        primary: >
+          {% set rest_t = states('sensor.froeling_pelletlager_restbestand') | float(0) %}
+          {% set min_t = states('number.froeling_pelletlager_mindestbestand') | float(0) %}
+          {% set nutz = [rest_t * 1000 - ((min_t * 1000) if min_t > 0 else 500), 0] | max %}
+          {% set gew = [0.150, 0.127, 0.112, 0.081, 0.042, 0.031, 0.031, 0.031, 0.046, 0.081, 0.119, 0.150] %}
+          {% set monate = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] %}
+          {% set e = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum') %}
+          {% set ns = namespace(j=9000) %}
+          {% if e | length >= 2 %}
+            {% set span = (as_datetime(e[-1].datum).date() - as_datetime(e[0].datum).date()).days %}
+            {% set kg_s = e[1:] | sum(attribute='kg') | float(0) %}
+            {% if span >= 120 and kg_s > 500 %}{% set ns.j = (kg_s / span) * 365.25 %}{% endif %}
+          {% endif %}
+          {% set s = namespace(rem=nutz, days=0, m=now().month, done=false) %}
+          {% set rt = [30 - now().day, 0] | max %}
+          {% set b0 = ns.j * gew[s.m - 1] * (rt / 30.0) %}
+          {% if s.rem <= b0 and b0 > 0 %}
+            {% set s.days = (rt * (s.rem / b0)) | round(0) | int %}{% set s.done = true %}
+          {% else %}
+            {% set s.rem = s.rem - b0 %}{% set s.days = s.days + rt %}
+          {% endif %}
+          {% for i in range(36) %}
+            {% if not s.done %}
+              {% set s.m = (s.m % 12) + 1 %}
+              {% set b = ns.j * gew[s.m - 1] %}
+              {% if s.rem <= b and b > 0 %}
+                {% set s.days = s.days + (30.4 * (s.rem / b)) | round(0) | int %}{% set s.done = true %}
+              {% else %}
+                {% set s.rem = s.rem - b %}{% set s.days = s.days + 30 %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {% set z = now() + timedelta(days=s.days) %}
+          Nächster Einkauf: {{ monate[z.month - 1] }} {{ z.year }}
+        secondary: >
+          {% set rest_t = states('sensor.froeling_pelletlager_restbestand') | float(0) %}
+          {% set min_t = states('number.froeling_pelletlager_mindestbestand') | float(0) %}
+          {% set nutz = [rest_t * 1000 - ((min_t * 1000) if min_t > 0 else 500), 0] | max %}
+          {% set gew = [0.150, 0.127, 0.112, 0.081, 0.042, 0.031, 0.031, 0.031, 0.046, 0.081, 0.119, 0.150] %}
+          {% set e = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum') %}
+          {% set ns = namespace(j=9000) %}
+          {% if e | length >= 2 %}
+            {% set span = (as_datetime(e[-1].datum).date() - as_datetime(e[0].datum).date()).days %}
+            {% set kg_s = e[1:] | sum(attribute='kg') | float(0) %}
+            {% if span >= 120 and kg_s > 500 %}{% set ns.j = (kg_s / span) * 365.25 %}{% endif %}
+          {% endif %}
+          {% set s = namespace(rem=nutz, days=0, m=now().month, done=false) %}
+          {% set rt = [30 - now().day, 0] | max %}
+          {% set b0 = ns.j * gew[s.m - 1] * (rt / 30.0) %}
+          {% if s.rem <= b0 and b0 > 0 %}
+            {% set s.days = (rt * (s.rem / b0)) | round(0) | int %}{% set s.done = true %}
+          {% else %}
+            {% set s.rem = s.rem - b0 %}{% set s.days = s.days + rt %}
+          {% endif %}
+          {% for i in range(36) %}
+            {% if not s.done %}
+              {% set s.m = (s.m % 12) + 1 %}
+              {% set b = ns.j * gew[s.m - 1] %}
+              {% if s.rem <= b and b > 0 %}
+                {% set s.days = s.days + (30.4 * (s.rem / b)) | round(0) | int %}{% set s.done = true %}
+              {% else %}
+                {% set s.rem = s.rem - b %}{% set s.days = s.days + 30 %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          Reichweite ~{{ s.days }} Tage · Ø {{ "%.1f"|format(ns.j / 1000.0)|replace(".", ",") }} t/Jahr
+        icon_color: >
+          {% set rest_t = states('sensor.froeling_pelletlager_restbestand') | float(0) %}
+          {% set min_t = states('number.froeling_pelletlager_mindestbestand') | float(0) %}
+          {% set nutz = [rest_t * 1000 - ((min_t * 1000) if min_t > 0 else 500), 0] | max %}
+          {% set gew = [0.150, 0.127, 0.112, 0.081, 0.042, 0.031, 0.031, 0.031, 0.046, 0.081, 0.119, 0.150] %}
+          {% set e = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum') %}
+          {% set ns = namespace(j=9000) %}
+          {% if e | length >= 2 %}
+            {% set span = (as_datetime(e[-1].datum).date() - as_datetime(e[0].datum).date()).days %}
+            {% set kg_s = e[1:] | sum(attribute='kg') | float(0) %}
+            {% if span >= 120 and kg_s > 500 %}{% set ns.j = (kg_s / span) * 365.25 %}{% endif %}
+          {% endif %}
+          {% set s = namespace(rem=nutz, days=0, m=now().month, done=false) %}
+          {% set rt = [30 - now().day, 0] | max %}
+          {% set b0 = ns.j * gew[s.m - 1] * (rt / 30.0) %}
+          {% if s.rem <= b0 and b0 > 0 %}
+            {% set s.days = (rt * (s.rem / b0)) | round(0) | int %}{% set s.done = true %}
+          {% else %}
+            {% set s.rem = s.rem - b0 %}{% set s.days = s.days + rt %}
+          {% endif %}
+          {% for i in range(12) %}
+            {% if not s.done %}
+              {% set s.m = (s.m % 12) + 1 %}
+              {% set b = ns.j * gew[s.m - 1] %}
+              {% if s.rem <= b and b > 0 %}
+                {% set s.days = s.days + (30.4 * (s.rem / b)) | round(0) | int %}{% set s.done = true %}
+              {% else %}
+                {% set s.rem = s.rem - b %}{% set s.days = s.days + 30 %}
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+          {% if s.days <= 30 %}red{% elif s.days <= 60 %}amber{% else %}green{% endif %}
+        tap_action:
+          action: more-info
 
-          - type: custom:mushroom-entity-card
-            entity: sensor.froling_pelletpreis_durchschnitt_eur_t
-            name: Ø Preis €/t
-            icon: mdi:chart-line
-            icon_color: blue
-            grid_options:
-              columns: 6
+      - type: custom:mushroom-entity-card
+        entity: sensor.froeling_fuellstand_im_pelletsbehaelter
+        name: Behälter
+        icon: mdi:gauge
+        icon_color: amber
+        grid_options:
+          columns: 4
 
-          - type: custom:mushroom-entity-card
-            entity: sensor.froling_pelletpreis_aktuell_eur_kwh
-            name: Preis €/kWh
-            icon: mdi:fire
-            icon_color: deep-orange
-            grid_options:
-              columns: 6
+      - type: custom:mushroom-entity-card
+        entity: sensor.froeling_pelletlager_restbestand
+        name: Pelletlager
+        icon: mdi:silo
+        icon_color: green
+        grid_options:
+          columns: 4
 
-          - type: custom:mushroom-entity-card
-            entity: sensor.froling_pelletlager_wert_aktuell
-            name: Lagerwert
-            icon: mdi:silo
-            icon_color: green
-            grid_options:
-              columns: 6
+      - type: custom:mushroom-entity-card
+        entity: sensor.froeling_pelletverbrauch_gesamt
+        name: Gesamt
+        icon: mdi:weight
+        icon_color: deep-orange
+        grid_options:
+          columns: 4
 
-          - type: custom:mushroom-entity-card
-            entity: sensor.froling_pellets_getankt_gesamt
-            name: Getankt gesamt
-            icon: mdi:weight-kilogram
-            icon_color: orange
-            grid_options:
-              columns: 6
+      - type: custom:mushroom-template-card
+        entity: sensor.froeling_pelletverbrauch_resetierbar_gesamt
+        icon: mdi:restart
+        icon_color: blue
+        grid_options:
+          columns: 6
+        primary: >
+          {% set t = states('sensor.froeling_resetierbarer_t_zaehler') | float(0) %}
+          {% set k = states('sensor.froeling_resetierbarer_kg_zaehler') | float(0) %}
+          Zähler: {{ "%.0f"|format(t) }} t · {{ "%.0f"|format(k) }} kg
+        secondary: >
+          {% set kg = states('sensor.froeling_pelletverbrauch_resetierbar_gesamt') | float(0) %}
+          {% set r = states('input_datetime.froeling_zaehler_letzter_reset') %}
+          {% if r not in ['unknown', 'unavailable', 'none', ''] %}
+            {% set dt = as_datetime(r) %}
+            {% set tage = (now().date() - dt.date()).days %}
+            Reset {{ dt.strftime('%d.%m.%y') }}{% if tage >= 7 %} · Ø {{ "%.1f"|format(kg / tage)|replace(".", ",") }} kg/T{% else %} ({{ "{:,.0f}".format(kg * 4.8).replace(",", ".") }} kWh){% endif %}
+          {% else %}
+            {{ "{:,.0f}".format(kg * 4.8).replace(",", ".") }} kWh
+          {% endif %}
+        tap_action:
+          action: more-info
 
-          - type: custom:mushroom-entity-card
-            entity: sensor.froling_pelletkosten_gesamt
-            name: Kosten gesamt
-            icon: mdi:cash-multiple
-            icon_color: red
-            grid_options:
+      - type: custom:mushroom-template-card
+        entity: sensor.froeling_pelletverbrauch_gesamt
+        icon: mdi:fire
+        icon_color: light-blue
+        grid_options:
+          columns: 6
+        primary: >
+          {% set t = states('sensor.froeling_pelletverbrauch_gesamt') | float(0) %}
+          {{ "{:,.0f}".format(t * 4800).replace(",", ".") }} kWh
+        secondary: >
+          Heizwert 4,8 kWh/kg
+        tap_action:
+          action: more-info
+
+      - type: statistics-graph
+        title: Verbrauch pro Monat (t)
+        chart_type: bar
+        period: month
+        stat_types:
+          - change
+        days_to_show: 365
+        grid_options:
+          columns: full
+          rows: 4
+        entities:
+          - entity: sensor.froeling_pelletverbrauch_gesamt
+            name: Monatsverbrauch (t)
+
+      - type: entities
+        title: Einstellungen
+        show_header_toggle: false
+        grid_options:
+          columns: full
+        entities:
+          - entity: switch.froeling_automatische_pelletsaustragung_deaktivieren
+            name: Automatische Austragung deaktivieren
+          - entity: number.froeling_pelletlager_mindestbestand
+            name: Pelletlager Mindestbestand (t)
+          - entity: input_datetime.froeling_zaehler_letzter_reset
+            name: Zähler letzter Reset
+
+  # ---------------------------------------------------------------------------
+  # Abschnitt 2 (Rechts): Pellet-Tankbuch, Diagramm & Historie
+  # ---------------------------------------------------------------------------
+  - type: grid
+    cards:
+      - type: custom:mushroom-entity-card
+        entity: sensor.froling_pelletpreis_aktuell_eur_t
+        name: Aktuell €/t
+        icon: mdi:tag-outline
+        icon_color: amber
+        grid_options:
+          columns: 6
+
+      - type: custom:mushroom-entity-card
+        entity: sensor.froling_pelletpreis_durchschnitt_eur_t
+        name: Ø Preis €/t
+        icon: mdi:chart-line
+        icon_color: blue
+        grid_options:
+          columns: 6
+
+      - type: custom:mushroom-entity-card
+        entity: sensor.froling_pelletpreis_aktuell_eur_kwh
+        name: Preis €/kWh
+        icon: mdi:fire
+        icon_color: deep-orange
+        grid_options:
+          columns: 6
+
+      - type: custom:mushroom-entity-card
+        entity: sensor.froling_pelletlager_wert_aktuell
+        name: Lagerwert
+        icon: mdi:silo
+        icon_color: green
+        grid_options:
+          columns: 6
+
+      - type: custom:mushroom-entity-card
+        entity: sensor.froling_pellets_getankt_gesamt
+        name: Getankt gesamt
+        icon: mdi:weight-kilogram
+        icon_color: orange
+        grid_options:
+          columns: 6
+
+      - type: custom:mushroom-entity-card
+        entity: sensor.froling_pelletkosten_gesamt
+        name: Kosten gesamt
+        icon: mdi:cash-multiple
+        icon_color: red
+        grid_options:
+          columns: 6
+
+      - type: custom:apexcharts-card
+        grid_options:
+          columns: full
+        header:
+          show: true
+          title: Preisentwicklung & Tankmengen
+          show_states: false
+        graph_span: 3y
+        span:
+          end: day
+        apex_config:
+          chart:
+            height: 220
+            toolbar:
+              show: true
+              tools:
+                download: false
+                selection: false
+                zoom: true
+                zoomin: true
+                zoomout: true
+                pan: true
+                reset: true
+          grid:
+            borderColor: rgba(255,255,255,0.08)
+            strokeDashArray: 4
+          legend:
+            show: true
+            position: top
+          markers:
+            size: 5
+          tooltip:
+            x:
+              format: dd.MM.yyyy
+        yaxis:
+          - id: preis
+            min: 0
+            decimals: 0
+            apex_config:
+              title:
+                text: €/t
+          - id: menge
+            opposite: true
+            min: 0
+            decimals: 0
+            apex_config:
+              title:
+                text: kg
+        series:
+          - entity: sensor.froling_pellet_tankbuch
+            name: Menge (kg)
+            type: column
+            yaxis_id: menge
+            color: '#f59e0b'
+            opacity: 0.45
+            data_generator: |
+              const list = (entity.attributes.eintraege || []).slice()
+                .sort((a, b) => a.datum.localeCompare(b.datum));
+              return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.kg)]);
+          - entity: sensor.froling_pellet_tankbuch
+            name: Preis (€/t)
+            type: line
+            yaxis_id: preis
+            color: '#38bdf8'
+            stroke_width: 3
+            data_generator: |
+              const list = (entity.attributes.eintraege || []).slice()
+                .sort((a, b) => a.datum.localeCompare(b.datum));
+              return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.eur_pro_t)]);
+
+      - type: entities
+        title: Neue Betankung eintragen
+        show_header_toggle: false
+        grid_options:
+          columns: full
+        entities:
+          - entity: input_datetime.froeling_betankung_datum
+            name: Lieferdatum
+          - entity: input_number.froeling_betankung_menge_kg
+            name: Menge (kg)
+          - entity: input_number.froeling_betankung_preis_eur
+            name: Gesamtpreis (€)
+          - entity: input_text.froeling_betankung_lieferant
+            name: Lieferant / Notiz
+
+      - type: custom:mushroom-template-card
+        grid_options:
+          columns: full
+        primary: >
+          {% set kg = states('input_number.froeling_betankung_menge_kg') | float(0) %}
+          {% set eur = states('input_number.froeling_betankung_preis_eur') | float(0) %}
+          {% if kg > 0 and eur > 0 %}
+            Vorschau: {{ "%.2f"|format(eur / (kg / 1000.0))|replace(".", ",") }} €/t · {{ "%.2f"|format((eur / (kg * 4.8)) * 100.0)|replace(".", ",") }} ct/kWh
+          {% else %}
+            Menge (kg) und Gesamtpreis (€) eingeben
+          {% endif %}
+        secondary: >
+          {% set kg = states('input_number.froeling_betankung_menge_kg') | float(0) %}
+          {% set eur = states('input_number.froeling_betankung_preis_eur') | float(0) %}
+          {% if kg > 0 and eur > 0 %}
+            {{ "%.2f"|format(kg / 1000.0)|replace(".", ",") }} t · ca. {{ "{:,.0f}".format(kg * 4.8).replace(",", ".") }} kWh
+          {% else %}
+            Berechnung erfolgt automatisch vor dem Speichern
+          {% endif %}
+        icon: mdi:calculator-variant-outline
+        icon_color: >
+          {% set kg = states('input_number.froeling_betankung_menge_kg') | float(0) %}
+          {% set eur = states('input_number.froeling_betankung_preis_eur') | float(0) %}
+          {{ 'green' if (kg > 0 and eur > 0) else 'grey' }}
+
+      - type: custom:mushroom-template-card
+        primary: Betankung speichern
+        secondary: Ins Tankbuch übernehmen
+        icon: mdi:content-save-plus
+        icon_color: green
+        grid_options:
+          columns: 6
+        tap_action:
+          action: call-service
+          service: script.froeling_pellet_betankung_speichern
+
+      - type: custom:mushroom-template-card
+        primary: Rückgängig
+        secondary: Letzten Eintrag löschen
+        icon: mdi:undo-variant
+        icon_color: red
+        grid_options:
+          columns: 6
+        tap_action:
+          action: call-service
+          service: script.froeling_pellet_letzte_betankung_loeschen
+          confirmation:
+            text: Letzte eingetragene Betankung wirklich entfernen?
+
+      - type: markdown
+        title: Tankbuch-Historie
+        grid_options:
+          columns: full
+        card_mod:
+          style:
+            ha-markdown$: |
+              table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.86em;
+              }
+              th {
+                padding: 6px 4px;
+                border-bottom: 2px solid var(--divider-color);
+                color: var(--secondary-text-color);
+                font-weight: 600;
+              }
+              td {
+                padding: 6px 4px;
+                border-bottom: 1px solid var(--divider-color);
+              }
+              tbody tr:nth-child(even) {
+                background: rgba(127, 127, 127, 0.06);
+              }
+        content: |
+          {% set eintraege = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum', reverse=true) %}
+          {% if eintraege | length == 0 %}
+          *Noch keine Betankungen eingetragen.*
+          {% else %}
+          {% set sum_kg = eintraege | sum(attribute='kg') | float(0) %}
+          {% set sum_eur = eintraege | sum(attribute='preis') | float(0) %}
+          {% set avg_t = (sum_eur / (sum_kg / 1000.0)) if sum_kg > 0 else 0 %}
+          | Datum | Menge | Preis | €/t | Trend | Lieferant |
+          | :--- | ---: | ---: | ---: | :---: | :--- |
+          {% for e in eintraege -%}
+          {% set badge = '🟢' if e.eur_pro_t <= avg_t else '🔴' -%}
+          | **{{ e.datum[8:10] }}.{{ e.datum[5:7] }}.{{ e.datum[2:4] }}** | {{ "{:,.0f}".format(e.kg).replace(",", ".") }} kg | {{ "{:,.0f}".format(e.preis).replace(",", ".") }} € | **{{ "%.0f"|format(e.eur_pro_t) }} €** | {{ badge }} | {{ e.notiz or "–" }} |
+          {% endfor %}
+
+          ---
+          **Gesamt ({{ eintraege | length }}×):** {{ "{:,.0f}".format(sum_kg).replace(",", ".") }} kg · {{ "{:,.2f}".format(sum_eur).replace(",", "X").replace(".", ",").replace("X", ".") }} € · Ø **{{ "%.2f"|format(avg_t)|replace(".", ",") }} €/t**
+          {% endif %}
