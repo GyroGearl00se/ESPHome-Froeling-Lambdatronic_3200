@@ -42,31 +42,61 @@ input_boolean:
   froeling_push_geraet_2_aktiv:
     name: "Fröling Push: Gerät 2 aktiv"
     icon: mdi:watch
-    initial: false
+    initial: true
 
   froeling_push_geraet_3_aktiv:
     name: "Fröling Push: Gerät 3 aktiv"
     icon: mdi:tablet
     initial: false
 
-input_text:
+input_select:
   froeling_push_geraet_1:
     name: "Fröling Push: Ziel 1"
     icon: mdi:bell-badge-outline
-    max: 100
-    initial: "notify.mobile_app_mein_handy"
+    options:
+      - "– Kein Gerät –"
+      - "S25 Ultra"
+      - "Galaxy Watch6 Classic"
+      - "iPhone von Ingelore"
+      - "iPad von Ingelore"
+      - "OnePlus 15"
+      - "Pixel 6 Pro"
+      - "Galaxy S23 (SM-S911B)"
+      - "POCO F2 Pro"
+      - "POCOPHONE F1"
+    initial: "S25 Ultra"
 
   froeling_push_geraet_2:
     name: "Fröling Push: Ziel 2"
     icon: mdi:bell-badge-outline
-    max: 100
-    initial: ""
+    options:
+      - "– Kein Gerät –"
+      - "S25 Ultra"
+      - "Galaxy Watch6 Classic"
+      - "iPhone von Ingelore"
+      - "iPad von Ingelore"
+      - "OnePlus 15"
+      - "Pixel 6 Pro"
+      - "Galaxy S23 (SM-S911B)"
+      - "POCO F2 Pro"
+      - "POCOPHONE F1"
+    initial: "Galaxy Watch6 Classic"
 
   froeling_push_geraet_3:
     name: "Fröling Push: Ziel 3"
     icon: mdi:bell-badge-outline
-    max: 100
-    initial: ""
+    options:
+      - "– Kein Gerät –"
+      - "S25 Ultra"
+      - "Galaxy Watch6 Classic"
+      - "iPhone von Ingelore"
+      - "iPad von Ingelore"
+      - "OnePlus 15"
+      - "Pixel 6 Pro"
+      - "Galaxy S23 (SM-S911B)"
+      - "POCO F2 Pro"
+      - "POCOPHONE F1"
+    initial: "– Kein Gerät –"
 
 input_number:
   froeling_push_asche_grenze_h:
@@ -109,6 +139,16 @@ script:
         state: "on"
       - variables:
           is_crit: "{{ critical | default(false) }}"
+          geraete_map:
+            "S25 Ultra": "notify.mobile_app_sm_s938b"
+            "Galaxy Watch6 Classic": "notify.mobile_app_galaxy_watch6_classic_w2bv"
+            "iPhone von Ingelore": "notify.mobile_app_iphone_von_ingelore"
+            "iPad von Ingelore": "notify.mobile_app_ipad_von_ingelore"
+            "OnePlus 15": "notify.mobile_app_oneplus15"
+            "Pixel 6 Pro": "notify.mobile_app_pixel_6_pro"
+            "Galaxy S23 (SM-S911B)": "notify.mobile_app_sm_s911b"
+            "POCO F2 Pro": "notify.mobile_app_poco_f2_pro"
+            "POCOPHONE F1": "notify.mobile_app_pocophone_f1"
           payload:
             tag: "{{ tag | default('froeling_info') }}"
             channel: "{{ 'Heizung_Alarm' if is_crit else 'Heizung_Hinweis' }}"
@@ -119,19 +159,21 @@ script:
       - repeat:
           for_each:
             - aktiv: input_boolean.froeling_push_geraet_1_aktiv
-              ziel: input_text.froeling_push_geraet_1
+              ziel: input_select.froeling_push_geraet_1
             - aktiv: input_boolean.froeling_push_geraet_2_aktiv
-              ziel: input_text.froeling_push_geraet_2
+              ziel: input_select.froeling_push_geraet_2
             - aktiv: input_boolean.froeling_push_geraet_3_aktiv
-              ziel: input_text.froeling_push_geraet_3
+              ziel: input_select.froeling_push_geraet_3
           sequence:
+            - variables:
+                target_service: "{{ geraete_map.get(states(repeat.item.ziel), '') }}"
             - if:
                 - condition: template
                   value_template: >
                     {{ is_state(repeat.item.aktiv, 'on')
-                       and (states(repeat.item.ziel) | trim).startswith('notify.') }}
+                       and target_service.startswith('notify.') }}
               then:
-                - action: "{{ states(repeat.item.ziel) | trim }}"
+                - action: "{{ target_service }}"
                   continue_on_error: true
                   data:
                     title: "{{ title | default('Fröling Heizung') }}"
