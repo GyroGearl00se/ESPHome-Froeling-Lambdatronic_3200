@@ -127,14 +127,24 @@ sections:
         grid_options:
           columns: 6
         primary: >
-          {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
-          Druck: {{ "%.2f"|format(p)|replace(".", ",") }} bar
+          {% if states('sensor.froeling_heizungsdruck') | is_number %}
+            {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
+            Druck: {{ "%.2f"|format(p)|replace(".", ",") }} bar
+          {% else %}
+            Druck: –
+          {% endif %}
         secondary: >
-          {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
-          {% if p < 1.0 %}Druck zu niedrig!{% elif p > 2.5 %}Druck zu hoch!{% else %}Soll: 1,2–2,2 bar{% endif %}
+          {% if not (states('sensor.froeling_heizungsdruck') | is_number) %}Optional (drucksensor.yaml)
+          {% else %}
+            {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
+            {% if p < 1.0 %}Druck zu niedrig!{% elif p > 2.5 %}Druck zu hoch!{% else %}Soll: 1,2–2,2 bar{% endif %}
+          {% endif %}
         icon_color: >
-          {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
-          {% if p < 1.0 or p > 2.5 %}red{% elif p < 1.2 or p > 2.2 %}amber{% else %}green{% endif %}
+          {% if not (states('sensor.froeling_heizungsdruck') | is_number) %}grey
+          {% else %}
+            {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
+            {% if p < 1.0 or p > 2.5 %}red{% elif p < 1.2 or p > 2.2 %}amber{% else %}green{% endif %}
+          {% endif %}
         tap_action:
           action: more-info
 
@@ -400,3 +410,4 @@ sections:
             name: Asche-Warnung unter
           - entity: input_number.froeling_push_pellet_grenze_t
             name: Pellet-Warnung unter
+
