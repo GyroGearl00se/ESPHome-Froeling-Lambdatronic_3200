@@ -116,8 +116,9 @@ This repository includes three restart-safe Home Assistant packages that require
    - Automatically snapshots the current boiler operating hours (`sensor.froeling_betriebsstunden`) with each entry and tracks total maintenance costs (`€`)
    - Provides dedicated "last performed" sensors (date & days ago) for dashboard traffic-light badges
 3. **`packages/froeling_push.yaml` – Push Notification Center (`Push-Alarme`)**
-   - Configurable directly from the dashboard for up to 3 target devices (`notify.mobile_app_...`) + test push button
+   - Automatically discovers all Home Assistant Companion App devices (`notify.mobile_app_...`) at startup into 3 restart-safe dropdowns directly in the dashboard + manual refresh & test push buttons
    - Sends critical alerts immediately (boiler fault + automatic clearance, optional heating pressure `< 1.0` / `> 2.5 bar`) and daytime-only maintenance hints (`08:00–21:00`: ash box, pellet reserve, HK1/HK2 mixer deviation)
+   - Detailed German setup guide: [`packages/README.md`](packages/README.md)
 
 ##### Installation in Home Assistant
 
@@ -158,6 +159,35 @@ All `kWh` and `€/kWh` calculations in `austragung.yaml` and `packages/froeling
 - **`4.8 kWh/kg`** (`4,800 kWh/t`) – standard average for **ENplus A1 wood pellets** (typical range: `4.6–5.0 kWh/kg`).
 
 If your pellet supplier specifies a different energy content (e.g. `4.9 kWh/kg`), simply adjust the factor `4.8` in `austragung.yaml` (`Pelletverbrauch Gesamt (kWh)`) and `packages/froeling_tankbuch.yaml` (`ct_kwh` & `4800.0`).
+
+### Live Combustion Efficiency & Siegert Formula (`Wirkungsgrad`)
+
+The 2026 dashboard includes a live **Combustion Efficiency Gauge** and an interactive **O₂ / Siegert Live Curve** (`www/froeling/siegert_o2_live.html`) to monitor boiler efficiency in real time – calculated using the same **Siegert formula** that chimney sweeps (*Kaminkehrer*) use for official flue-gas measurements.
+
+| Feuerungswirkungsgrad (Siegert Gauge) | Verbrennung & Wirkungsgrad (O₂ / Siegert Live Curve) |
+|---|---|
+| ![Feuerungswirkungsgrad (Siegert)](docs/ha_dashboard_siegert_gauge.png) | ![Verbrennung & Wirkungsgrad (O₂ / Siegert Live)](docs/ha_dashboard_siegert_live.png) |
+
+#### How It Works (Siegert Formula for Wood Pellets)
+
+Using the live flue-gas temperature $T_A$ (`sensor.froeling_abgastemperatur`) and residual oxygen $O_2$ (`sensor.froeling_restsauerstoffgehalt`), the theoretical $CO_2$ content, flue-gas loss $q_A$, and combustion efficiency $\eta$ are calculated as:
+
+$$CO_2 = CO_{2,\max} \cdot \frac{21 - O_2}{21} \qquad (CO_{2,\max} = 20.2\,\%\text{ for wood pellets})$$
+
+$$q_A = (T_A - T_L) \cdot \left(\frac{A_2}{CO_2} + B\right) \qquad \eta = 100\,\% - q_A$$
+
+with standard Siegert constants for wood pellets: $A_2 = 0.65$, $B = 0.009$, and ambient air temperature $T_L = 20\,^\circ\text{C}$.
+
+#### Reference Values for Pellet Operation
+
+| Parameter | Optimal | Check / Notice | Warning |
+|---|---|---|---|
+| **Combustion Efficiency ($\eta$)** | **$\ge 90\,\%$** | $85\text{–}90\,\%$ | $< 85\,\%$ |
+| **Flue-Gas Loss ($q_A$)** | **$\le 10\,\%$** | $10\text{–}15\,\%$ | $> 15\,\%$ |
+| **Residual $O_2$ (Lambda)** | **$6\text{–}9\,\%$** | $9\text{–}12\,\%$ *(excess air)* | $< 5.5\,\%$ *(air shortage / CO risk)* or $> 12\,\%$ |
+| **Flue-Gas Temperature ($T_A$)** | **$120\text{–}170\,^\circ\text{C}$** | $170\text{–}200\,^\circ\text{C}$ *(check heat exchanger cleaning)* | $> 200\,^\circ\text{C}$ |
+
+- **Setup:** Copy `www/froeling/siegert_o2_live.html` to `/config/www/froeling/siegert_o2_live.html` in Home Assistant. It is embedded automatically in `ha_dashboard_2026.yaml` and visualizes the live operating point across the three combustion zones (*Luftmangel* / *Optimal* / *Überschussluft*).
 
 ### 3D Printed Case
 
