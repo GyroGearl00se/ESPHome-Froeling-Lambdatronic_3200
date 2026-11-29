@@ -4,7 +4,7 @@ In diesem Ordner liegen optionale **Home Assistant Packages** für die Fröling 
 
 | Datei | Funktion | Passende Dashboard-Ansicht |
 |---|---|---|
-| `froeling_pellet_tankbuch.yaml` | Pellet-Tankbuch, Preis-Verlauf (`€/t`, `€/kWh` fürs Energy Dashboard) & Reset-Erkennung | `ha_dashboard/view_dashboard_tankbuch.yaml` |
+| `froeling_tankbuch.yaml` | Pellet-Tankbuch, Preis-Verlauf (`€/t`, `€/kWh` fürs Energy Dashboard) & Reset-Erkennung | `ha_dashboard/view_dashboard_tankbuch.yaml` |
 | `froeling_wartungsbuch.yaml` | Wartungs- & Reinigungsbuch (Komplettreinigung, Zyklon, Kaminkehrer, Betriebsstunden & Kosten) | `ha_dashboard/view_dashboard_wartung.yaml` |
 | `froeling_push.yaml` | Push-Benachrichtigungs-Center für bis zu 3 frei wählbare Geräte (Störungen, Druck, Asche, Pellets, Mischer) | `ha_dashboard/view_dashboard_wartung.yaml` |
 
@@ -39,7 +39,7 @@ homeassistant:
 
 ### 3. Gewünschte YAML-Dateien kopieren
 Kopiere eine oder mehrere Dateien aus diesem Ordner in deinen neu angelegten Ordner (`/config/packages/` bzw. `/config/integrations/`):
-- `froeling_pellet_tankbuch.yaml`
+- `froeling_tankbuch.yaml`
 - `froeling_wartungsbuch.yaml`
 - `froeling_push.yaml`
 
@@ -55,3 +55,4 @@ Kopiere eine oder mehrere Dateien aus diesem Ordner in deinen neu angelegten Ord
 - **ESPHome-Gerätename:** Alle Packages gehen vom Standard-Namen `esphome: name: froeling` aus `froeling.yaml` aus (`sensor.froeling_*`). Falls dein ESPHome-Gerät anders heißt, passe die entsprechenden `entity_id`-Namen in den Dateien kurz per Suchen & Ersetzen an.
 - **Push-Center einrichten:** Nach dem Neustart kannst du deine Empfänger-Geräte (`notify.mobile_app_...`) direkt in der Dashboard-Ansicht `Wartung` unter **„Empfänger-Geräte auswählen“** eintragen und per **„Test-Push“** prüfen.
 - **Tipp:** In `packages/` (bzw. `integrations/`) darfst du beliebig viele `.yaml`-Dateien ablegen – Home Assistant lädt automatisch alle Dateien aus diesem Ordner.
+
