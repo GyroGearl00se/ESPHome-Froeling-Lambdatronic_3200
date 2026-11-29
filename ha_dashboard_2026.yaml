@@ -1,0 +1,1757 @@
+# =============================================================================
+# Home Assistant Komplett-Dashboard: Fröling Lambdatronic 3200 (Stand 2026 / v2.0.2)
+# Repository: https://github.com/GyroGearl00se/ESPHome-Froeling-Lambdatronic_3200
+#
+# Voraussetzungen:
+#   - ESPHome: froeling.yaml + gewünschte Module (esphome.name: froeling)
+#   - SVG-Grafiken aus ha_dashboard/ nach /config/www/froeling/ kopieren
+#   - Optional (für Tabs "Austragung & Tankbuch" und "Wartung"):
+#       packages/froeling_tankbuch.yaml
+#       packages/froeling_wartungsbuch.yaml
+#       packages/froeling_push.yaml
+#   - HACS-Karten: ha-floorplan, lovelace-mushroom, button-card,
+#                  apexcharts-card, modern-circular-gauge, card-mod
+#
+# Einbindung:
+#   Neues Dashboard anlegen -> Stift -> ⋮ -> Raw-Konfigurationseditor -> komplett einfügen.
+# =============================================================================
+
+views:
+  # ---------------------------------------------------------------------------
+  # 1. All-in-One Übersicht (Floorplan)
+  # ---------------------------------------------------------------------------
+  - title: AIO
+    path: aio
+    icon: mdi:home-thermometer-outline
+    panel: true
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_aio.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_pelletlager_restbestand
+                - sensor.froeling_resetierbarer_t_zaehler
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(2) + "t"}
+            - entities:
+                - sensor.froeling_abgastemperatur
+                - sensor.froeling_kesseltemperatur
+                - sensor.froeling_puffer_1_temperatur_oben
+                - sensor.froeling_puffer_1_temperatur_unten
+                - sensor.froeling_aussentemperatur
+                - sensor.froeling_hk1_vorlauf_isttemperatur
+                - sensor.froeling_ruecklauftemperatur_an_der_zirkulations_leitung
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - sensor.froeling_restsauerstoffgehalt
+                - sensor.froeling_puffer_1_pufferpumpen_ansteuerung
+                - sensor.froeling_saugzug_ansteuerung
+                - sensor.froeling_fuellstand_im_pelletsbehaelter
+                - sensor.froeling_puffer_1_ladezustand
+                - sensor.froeling_drehzahl_der_zirkulations_pumpe
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
+            - entities:
+                - sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "h"}
+            - entities:
+                - sensor.froeling_kesselzustand
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: |-
+                    ${
+                      ["Heizen", "SH Heizen", "Teillast"].includes(entity.state) ? "fill-red" :
+                      ["Anheizen", "Vorwärmen", "Vorheizen", "Zünden", "Feuererhaltung"].includes(entity.state) ? "fill-orange" :
+                      "fill-grey"
+                    }
+            - entities:
+                - binary_sensor.froeling_puffer_1_pufferpumpen_ansteuerung_an_aus
+                - binary_sensor.froeling_zirkulationspumpe_an_aus
+                - binary_sensor.froeling_hk1_pumpe_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+
+  # ---------------------------------------------------------------------------
+  # 2. Kessel
+  # ---------------------------------------------------------------------------
+  - title: Kessel
+    path: kessel
+    icon: mdi:fire
+    badges: []
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_kessel.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_abgastemperatur
+                - sensor.froeling_kesseltemperatur
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - sensor.froeling_restsauerstoffgehalt
+                - sensor.froeling_puffer_1_pufferpumpen_ansteuerung
+                - sensor.froeling_saugzug_ansteuerung
+                - sensor.froeling_fuellstand_im_pelletsbehaelter
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
+            - entities:
+                - sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "h"}
+            - entities:
+                - sensor.froeling_kesselzustand
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: |-
+                    ${
+                      ["Heizen", "SH Heizen", "Teillast"].includes(entity.state) ? "fill-red" :
+                      ["Anheizen", "Vorwärmen", "Vorheizen", "Zünden", "Feuererhaltung"].includes(entity.state) ? "fill-orange" :
+                      "fill-grey"
+                    }
+            - entities:
+                - binary_sensor.froeling_puffer_1_pufferpumpen_ansteuerung_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+
+      - type: entities
+        title: Zustand
+        show_header_toggle: false
+        entities:
+          - entity: sensor.froeling_anlagenzustand
+            name: Anlagenzustand
+          - entity: sensor.froeling_kesselzustand
+            name: Kesselzustand
+          - entity: sensor.froeling_aktuelle_fehler
+            name: Aktuelle Fehler
+          - entity: sensor.froeling_kesseltemperatur
+            name: Kesseltemperatur
+          - entity: sensor.froeling_abgastemperatur
+            name: Abgastemperatur
+          - entity: sensor.froeling_saugzug_ansteuerung
+            name: Saugzug - Ansteuerung
+          - entity: sensor.froeling_restsauerstoffgehalt
+            name: Restsauerstoffgehalt
+          - entity: sensor.froeling_rucklauffuhler
+            name: Rücklauffühler
+          - entity: sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung
+            name: Reststunden bis Asche entleeren
+          - entity: sensor.froeling_betriebsstunden
+            name: Betriebsstunden
+          - entity: sensor.froeling_anzahl_der_brennerstarts
+            name: Brennerstarts
+
+      - type: entities
+        title: Einstellungen
+        show_header_toggle: false
+        entities:
+          - entity: number.froeling_kessel_solltemperatur
+            name: Kessel-Solltemperatur
+
+      - type: iframe
+        title: Verbrennung & Wirkungsgrad (O₂ / Siegert Live)
+        url: /local/froeling/siegert_o2_live.html
+        aspect_ratio: 65%
+
+      - type: custom:button-card
+        show_icon: false
+        show_name: false
+        show_state: false
+        tap_action:
+          action: more-info
+        entity: sensor.froeling_abgastemperatur
+        triggers_update:
+          - sensor.froeling_abgastemperatur
+          - sensor.froeling_restsauerstoffgehalt
+          - sensor.froeling_kesselzustand
+          - sensor.froeling_saugzug_ansteuerung
+        styles:
+          card:
+            - padding: 14px 16px
+          grid:
+            - grid-template-areas: '"siegert"'
+            - grid-template-columns: 1fr
+          custom_fields:
+            siegert:
+              - width: 100%
+        custom_fields:
+          siegert: |
+            [[[
+              const num = (id, fb = 0) => { const v = parseFloat(states[id]?.state); return isNaN(v) ? fb : v; };
+              const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+              const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+              const zustand = states['sensor.froeling_kesselzustand']?.state || '';
+              const abgas = num('sensor.froeling_abgastemperatur', 0);
+              const o2 = num('sensor.froeling_restsauerstoffgehalt', 21);
+              const saug = num('sensor.froeling_saugzug_ansteuerung', 0);
+              const heizt = ['Heizen', 'SH Heizen', 'Teillast', 'Saugen / Heizen'].includes(zustand) && abgas > 65 && o2 < 19.5;
+
+              const co2 = heizt ? clamp(20.5 * (21 - o2) / 21, 1, 20.5) : 0;
+              const qa = heizt ? clamp((abgas - 20) * (0.65 / co2 + 0.009), 0, 40) : 0;
+              const eta = heizt ? clamp(100 - qa, 60, 99) : 0;
+
+              let label = 'Kessel im Stand-by';
+              let color = '#94a3b8';
+              let bgPill = 'rgba(148,163,184,0.18)';
+              if (heizt) {
+                if (eta >= 89) { label = '★ Verbrennung optimal'; color = '#22c55e'; bgPill = 'rgba(34,197,94,0.18)'; }
+                else if (eta >= 85) { label = '✓ Gut'; color = '#84cc16'; bgPill = 'rgba(132,204,22,0.18)'; }
+                else if (eta >= 80) { label = '● Optimierbar (Tauscher reinigen?)'; color = '#f59e0b'; bgPill = 'rgba(245,158,11,0.18)'; }
+                else { label = '⚠ Wirkungsgrad prüfen'; color = '#ef4444'; bgPill = 'rgba(239,68,68,0.18)'; }
+              }
+
+              const cx = 160, cy = 128, r = 92;
+              const pt = (val, rad = r) => {
+                const a = (180 - ((clamp(val, 75, 97) - 75) / 22) * 180) * Math.PI / 180;
+                return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)];
+              };
+              const arc = (v0, v1) => {
+                const [x0, y0] = pt(v0);
+                const [x1, y1] = pt(v1);
+                return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+              };
+              const [px, py] = pt(eta);
+              const ticks = [[75,'75%'],[80,'80%'],[85,'85%'],[90,'90%'],[97,'97%']].map(([v, txt]) => {
+                const [tx, ty] = pt(v, r + 18);
+                return `<text x="${tx.toFixed(1)}" y="${(ty + 3.5).toFixed(1)}" text-anchor="middle" fill="currentColor" opacity="0.55" font-size="10">${txt}</text>`;
+              }).join('');
+
+              return `
+                <div style="width:100%;text-align:center;">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px;text-align:left;">
+                    <span style="font-size:15px;font-weight:700;">Feuerungswirkungsgrad (Siegert)</span>
+                    <span style="font-size:11px;opacity:0.7;">${zustand || '–'}</span>
+                  </div>
+                  <svg viewBox="0 0 320 154" style="width:100%;max-width:340px;height:auto;display:block;margin:0 auto;">
+                    <g opacity="${heizt ? 1 : 0.35}" fill="none" stroke-width="16" stroke-linecap="butt">
+                      <path d="${arc(75, 79.8)}" stroke="#ef4444" opacity="0.85"/>
+                      <path d="${arc(80.2, 84.8)}" stroke="#f59e0b" opacity="0.85"/>
+                      <path d="${arc(85.2, 88.8)}" stroke="#84cc16" opacity="0.85"/>
+                      <path d="${arc(89.2, 97)}" stroke="#22c55e" opacity="0.95"/>
+                    </g>
+                    ${ticks}
+                    ${heizt ? `
+                      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="10" fill="${color}" opacity="0.28"/>
+                      <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6.5" fill="#ffffff" stroke="${color}" stroke-width="3.5"/>
+                    ` : ''}
+                    <text x="${cx}" y="${cy - 22}" text-anchor="middle" fill="${color}" font-size="32" font-weight="800">${heizt ? fmt(eta) + ' %' : 'Stand-by'}</text>
+                    <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="currentColor" opacity="0.7" font-size="11">${heizt ? 'Abgasverlust qA ' + fmt(qa) + ' %' : 'Wartet auf Heizbetrieb'}</text>
+                  </svg>
+                  <div style="margin:-6px 0 12px 0;">
+                    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${bgPill};color:${color};font-size:12px;font-weight:700;">${label}</span>
+                  </div>
+                  <div style="display:flex;gap:8px;justify-content:space-between;text-align:center;">
+                    <div style="flex:1;padding:7px 4px;border-radius:10px;background:rgba(128,128,128,0.12);">
+                      <div style="font-size:10px;opacity:0.7;">Abgas</div>
+                      <div style="font-size:13px;font-weight:700;">${fmt(abgas, 0)} °C</div>
+                    </div>
+                    <div style="flex:1;padding:7px 4px;border-radius:10px;background:rgba(128,128,128,0.12);">
+                      <div style="font-size:10px;opacity:0.7;">Rest-O₂ / CO₂</div>
+                      <div style="font-size:13px;font-weight:700;">${fmt(o2)} / ${heizt ? fmt(co2) : '–'} %</div>
+                    </div>
+                    <div style="flex:1;padding:7px 4px;border-radius:10px;background:rgba(128,128,128,0.12);">
+                      <div style="font-size:10px;opacity:0.7;">Saugzug</div>
+                      <div style="font-size:13px;font-weight:700;">${Math.round(saug)} %</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            ]]]
+
+  # ---------------------------------------------------------------------------
+  # 3. Heizkreis 01 (Floorplan + Live-Heizkurve & Mischer-Ampel)
+  # ---------------------------------------------------------------------------
+  - title: Heizkreis01
+    path: heizkreis01
+    icon: mdi:radiator
+    badges: []
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_heizkreis01.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_aussentemperatur
+                - sensor.froeling_hk1_vorlauf_isttemperatur
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - binary_sensor.froeling_hk1_pumpe_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+
+      - type: entities
+        title: Zustand
+        show_header_toggle: false
+        entities:
+          - entity: sensor.froeling_hk1_vorlauf_isttemperatur
+            name: Vorlauf-Isttemperatur
+          - entity: sensor.froeling_hk1_vorlauf_solltemperatur
+            name: Vorlauf-Solltemperatur
+          - entity: sensor.froeling_aussentemperatur
+            name: Außentemperatur
+
+      - type: entities
+        title: Einstellungen
+        show_header_toggle: false
+        entities:
+          - entity: number.froeling_hk1_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur
+            name: Vorlauf bei -10 °C Außentemperatur
+          - entity: number.froeling_hk1_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur_2
+            name: Vorlauf bei +10 °C Außentemperatur
+          - entity: number.froeling_hk1_absenkung_der_vorlauftemperatur_im_absenkbetrieb
+            name: Absenkung im Absenkbetrieb
+          - entity: number.froeling_hk1_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als
+            name: Pumpe aus wenn Vorlauf-Soll kleiner
+          - entity: number.froeling_hk1_aussentemperatur_unter_der_die_heizkreispumpe_im_heizbetrieb_einschaltet
+            name: Heizgrenze Heizbetrieb (AT)
+          - entity: number.froeling_hk1_aussentemperatur_unter_der_die_heizkreispumpe_im_absenkbetrieb_einschaltet
+            name: Heizgrenze Absenkbetrieb (AT)
+          - entity: number.froeling_hk1_frostschutztemperatur
+            name: Frostschutztemperatur
+          - entity: number.froeling_hk1_temp_am_puffer_oben_ab_der_der_uberhitzungsschutz_aktiv_wird
+            name: Überhitzungsschutz Puffer oben
+
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_hk1_vorlauf_isttemperatur
+            primary: >
+              {% set ist = states('sensor.froeling_hk1_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk1_vorlauf_solltemperatur') | float(0) %}
+              HK1 Vorlauf: {{ "%.1f"|format(ist)|replace(".", ",") }} °C (Soll {{ "%.1f"|format(soll)|replace(".", ",") }} °C)
+            secondary: >
+              {% set ist = states('sensor.froeling_hk1_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk1_vorlauf_solltemperatur') | float(0) %}
+              {% set min_s = states('number.froeling_hk1_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als') | float(25) %}
+              {% set diff = (ist - soll) | abs %}
+              {% if soll < min_s %}Heizkreis aus/Sommer · {% elif diff > 5 %}⚠ Mischer prüfen! Δ {{ "%.1f"|format(diff)|replace(".", ",") }} °C · {% else %}Mischer OK (Δ {{ "%.1f"|format(diff)|replace(".", ",") }} °C) · {% endif %}AT {{ "%.1f"|format(states('sensor.froeling_aussentemperatur')|float(0))|replace(".", ",") }} °C
+            icon: >
+              {% set ist = states('sensor.froeling_hk1_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk1_vorlauf_solltemperatur') | float(0) %}
+              {% set min_s = states('number.froeling_hk1_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als') | float(25) %}
+              {% if soll >= min_s and (ist - soll)|abs > 5 %}mdi:alert-outline{% else %}mdi:thermometer-check{% endif %}
+            icon_color: >
+              {% set ist = states('sensor.froeling_hk1_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk1_vorlauf_solltemperatur') | float(0) %}
+              {% set min_s = states('number.froeling_hk1_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als') | float(25) %}
+              {% if soll < min_s %}grey{% elif (ist - soll)|abs > 5 %}red{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: tile
+            entity: select.froeling_hk1_betriebsart
+            name: HK1 Betriebsart
+            icon: mdi:radiator
+            color: orange
+            features:
+              - type: select-options
+
+          - type: custom:button-card
+            show_icon: false
+            show_name: false
+            show_state: false
+            tap_action:
+              action: none
+            triggers_update:
+              - sensor.froeling_aussentemperatur
+              - sensor.froeling_hk1_vorlauf_isttemperatur
+              - sensor.froeling_hk1_vorlauf_solltemperatur
+              - number.froeling_hk1_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur_2
+              - number.froeling_hk1_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur
+              - number.froeling_hk1_absenkung_der_vorlauftemperatur_im_absenkbetrieb
+            styles:
+              card:
+                - padding: 14px 16px
+                - cursor: default
+              grid:
+                - grid-template-areas: '"chart"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                chart:
+                  - width: 100%
+            custom_fields:
+              chart: |
+                [[[
+                  const num = (id, fb) => { const v = parseFloat(states[id]?.state); return isNaN(v) ? fb : v; };
+                  const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+                  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+                  const p10 = num('number.froeling_hk1_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur_2', 45);
+                  const m10 = num('number.froeling_hk1_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur', 55);
+                  const absenk = num('number.froeling_hk1_absenkung_der_vorlauftemperatur_im_absenkbetrieb', 10);
+                  const at = num('sensor.froeling_aussentemperatur', 2);
+                  const ist = num('sensor.froeling_hk1_vorlauf_isttemperatur', 45);
+                  const soll = num('sensor.froeling_hk1_vorlauf_solltemperatur', 45);
+                  const xL = 38, xR = 344, yT = 16, yB = 178;
+                  const mapX = (t) => xL + ((20 - t) / 35) * (xR - xL);
+                  const mapY = (v) => yB - ((v - 20) / 55) * (yB - yT);
+                  const vlTag = (t) => clamp(p10 + ((10 - t) / 20) * (m10 - p10), 20, 75);
+                  const vlNacht = (t) => clamp(vlTag(t) - absenk, 20, 75);
+                  const ats = [20, 10, 0, -10, -15];
+                  const tagPts = ats.map((t) => `${mapX(t).toFixed(1)},${mapY(vlTag(t)).toFixed(1)}`).join(' ');
+                  const nachtPts = ats.map((t) => `${mapX(t).toFixed(1)},${mapY(vlNacht(t)).toFixed(1)}`).join(' ');
+                  const areaPts = `${mapX(20).toFixed(1)},${yB} ${tagPts} ${mapX(-15).toFixed(1)},${yB}`;
+                  const xGrid = ats.map((t) => `<line x1="${mapX(t).toFixed(1)}" y1="${yT}" x2="${mapX(t).toFixed(1)}" y2="${yB}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/><text x="${mapX(t).toFixed(1)}" y="${yB + 15}" text-anchor="middle" fill="currentColor" opacity="0.65" font-size="10">${t > 0 ? '+' + t : t}°</text>`).join('');
+                  const yGrid = [20, 30, 40, 50, 60, 70].map((v) => `<line x1="${xL}" y1="${mapY(v).toFixed(1)}" x2="${xR}" y2="${mapY(v).toFixed(1)}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/><text x="${xL - 6}" y="${(mapY(v) + 3.5).toFixed(1)}" text-anchor="end" fill="currentColor" opacity="0.65" font-size="10">${v}°</text>`).join('');
+                  const atX = mapX(clamp(at, -15, 20));
+                  const istY = mapY(clamp(ist, 20, 75));
+                  const sollY = mapY(clamp(soll, 20, 75));
+                  const dotColor = (soll >= 25 && Math.abs(ist - soll) > 5) ? '#ef4444' : '#22c55e';
+                  const lblAnchor = at < -5 ? 'end' : 'start';
+                  const lblX = at < -5 ? atX - 10 : atX + 10;
+                  return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;"><span style="font-size:15px;font-weight:700;">HK1 Heizkurve & Arbeitspunkt</span><span style="font-size:11px;opacity:0.7;">AT ${fmt(at)} °C</span></div><svg viewBox="0 0 360 205" style="width:100%;height:auto;display:block;overflow:visible;"><defs><linearGradient id="hk1Grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316" stop-opacity="0.28"/><stop offset="100%" stop-color="#f97316" stop-opacity="0.02"/></linearGradient></defs>${xGrid}${yGrid}<polygon points="${areaPts}" fill="url(#hk1Grad)"/><polyline points="${nachtPts}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6,4"/><polyline points="${tagPts}" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/><circle cx="${mapX(10).toFixed(1)}" cy="${mapY(p10).toFixed(1)}" r="3.5" fill="#f97316"/><circle cx="${mapX(-10).toFixed(1)}" cy="${mapY(m10).toFixed(1)}" r="3.5" fill="#f97316"/><line x1="${atX.toFixed(1)}" y1="${yT}" x2="${atX.toFixed(1)}" y2="${yB}" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="3,3"/>${soll >= 20 ? `<circle cx="${atX.toFixed(1)}" cy="${sollY.toFixed(1)}" r="5" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85"/>` : ''}<circle cx="${atX.toFixed(1)}" cy="${istY.toFixed(1)}" r="6" fill="${dotColor}" stroke="#ffffff" stroke-width="2"/><text x="${lblX.toFixed(1)}" y="${(istY - 8).toFixed(1)}" text-anchor="${lblAnchor}" fill="${dotColor}" font-size="11" font-weight="700">VL ${fmt(ist)} °C</text></svg><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:11px;opacity:0.85;margin-top:2px;"><span><span style="color:#f97316;">━</span> Kurve (+10°→${fmt(p10,0)}° / −10°→${fmt(m10,0)}°)</span><span><span style="color:#38bdf8;">╌</span> Absenkung (−${fmt(absenk,0)}°)</span><span><span style="color:${dotColor};">●</span> Ist</span></div></div>`;
+                ]]]
+
+  # ---------------------------------------------------------------------------
+  # 4. Heizkreis 02 (Floorplan + Live-Heizkurve & Mischer-Ampel)
+  # ---------------------------------------------------------------------------
+  - title: Heizkreis02
+    path: heizkreis02
+    icon: mdi:radiator
+    badges: []
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_heizkreis02.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_aussentemperatur
+                - sensor.froeling_hk2_vorlauf_isttemperatur
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - binary_sensor.froeling_hk2_pumpe_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+
+      - type: entities
+        title: Zustand
+        show_header_toggle: false
+        entities:
+          - entity: sensor.froeling_hk2_vorlauf_isttemperatur
+            name: Vorlauf-Isttemperatur
+          - entity: sensor.froeling_hk2_vorlauf_solltemperatur
+            name: Vorlauf-Solltemperatur
+          - entity: sensor.froeling_aussentemperatur
+            name: Außentemperatur
+
+      - type: entities
+        title: Einstellungen
+        show_header_toggle: false
+        entities:
+          - entity: number.froeling_hk2_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur
+            name: Vorlauf bei -10 °C Außentemperatur
+          - entity: number.froeling_hk2_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur_2
+            name: Vorlauf bei +10 °C Außentemperatur
+          - entity: number.froeling_hk2_absenkung_der_vorlauftemperatur_im_absenkbetrieb
+            name: Absenkung im Absenkbetrieb
+          - entity: number.froeling_hk2_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als
+            name: Pumpe aus wenn Vorlauf-Soll kleiner
+          - entity: number.froeling_hk2_aussentemperatur_unter_der_die_heizkreispumpe_im_heizbetrieb_einschaltet
+            name: Heizgrenze Heizbetrieb (AT)
+          - entity: number.froeling_hk2_aussentemperatur_unter_der_die_heizkreispumpe_im_absenkbetrieb_einschaltet
+            name: Heizgrenze Absenkbetrieb (AT)
+          - entity: number.froeling_hk2_frostschutztemperatur
+            name: Frostschutztemperatur
+          - entity: number.froeling_hk2_temp_am_puffer_oben_ab_der_der_uberhitzungsschutz_aktiv_wird
+            name: Überhitzungsschutz Puffer oben
+
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_hk2_vorlauf_isttemperatur
+            primary: >
+              {% set ist = states('sensor.froeling_hk2_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk2_vorlauf_solltemperatur') | float(0) %}
+              HK2 Vorlauf: {{ "%.1f"|format(ist)|replace(".", ",") }} °C (Soll {{ "%.1f"|format(soll)|replace(".", ",") }} °C)
+            secondary: >
+              {% set ist = states('sensor.froeling_hk2_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk2_vorlauf_solltemperatur') | float(0) %}
+              {% set min_s = states('number.froeling_hk2_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als') | float(25) %}
+              {% set diff = (ist - soll) | abs %}
+              {% if soll < min_s %}Heizkreis aus/Sommer · {% elif diff > 5 %}⚠ Mischer prüfen! Δ {{ "%.1f"|format(diff)|replace(".", ",") }} °C · {% else %}Mischer OK (Δ {{ "%.1f"|format(diff)|replace(".", ",") }} °C) · {% endif %}AT {{ "%.1f"|format(states('sensor.froeling_aussentemperatur')|float(0))|replace(".", ",") }} °C
+            icon: >
+              {% set ist = states('sensor.froeling_hk2_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk2_vorlauf_solltemperatur') | float(0) %}
+              {% set min_s = states('number.froeling_hk2_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als') | float(25) %}
+              {% if soll >= min_s and (ist - soll)|abs > 5 %}mdi:alert-outline{% else %}mdi:thermometer-check{% endif %}
+            icon_color: >
+              {% set ist = states('sensor.froeling_hk2_vorlauf_isttemperatur') | float(0) %}
+              {% set soll = states('sensor.froeling_hk2_vorlauf_solltemperatur') | float(0) %}
+              {% set min_s = states('number.froeling_hk2_heizkreispumpe_ausschalten_wenn_vorlauf_soll_kleiner_ist_als') | float(25) %}
+              {% if soll < min_s %}grey{% elif (ist - soll)|abs > 5 %}red{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: tile
+            entity: select.froeling_hk2_betriebsart
+            name: HK2 Betriebsart
+            icon: mdi:radiator
+            color: orange
+            features:
+              - type: select-options
+
+          - type: custom:button-card
+            show_icon: false
+            show_name: false
+            show_state: false
+            tap_action:
+              action: none
+            triggers_update:
+              - sensor.froeling_aussentemperatur
+              - sensor.froeling_hk2_vorlauf_isttemperatur
+              - sensor.froeling_hk2_vorlauf_solltemperatur
+              - number.froeling_hk2_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur_2
+              - number.froeling_hk2_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur
+              - number.froeling_hk2_absenkung_der_vorlauftemperatur_im_absenkbetrieb
+            styles:
+              card:
+                - padding: 14px 16px
+                - cursor: default
+              grid:
+                - grid-template-areas: '"chart"'
+                - grid-template-columns: 1fr
+              custom_fields:
+                chart:
+                  - width: 100%
+            custom_fields:
+              chart: |
+                [[[
+                  const num = (id, fb) => { const v = parseFloat(states[id]?.state); return isNaN(v) ? fb : v; };
+                  const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+                  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+                  const p10 = num('number.froeling_hk2_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur_2', 50);
+                  const m10 = num('number.froeling_hk2_gewunschte_vorlauf_temperatur_bei_10degc_aussentemperatur', 60);
+                  const absenk = num('number.froeling_hk2_absenkung_der_vorlauftemperatur_im_absenkbetrieb', 10);
+                  const at = num('sensor.froeling_aussentemperatur', 2);
+                  const ist = num('sensor.froeling_hk2_vorlauf_isttemperatur', 50);
+                  const soll = num('sensor.froeling_hk2_vorlauf_solltemperatur', 50);
+                  const xL = 38, xR = 344, yT = 16, yB = 178;
+                  const mapX = (t) => xL + ((20 - t) / 35) * (xR - xL);
+                  const mapY = (v) => yB - ((v - 20) / 55) * (yB - yT);
+                  const vlTag = (t) => clamp(p10 + ((10 - t) / 20) * (m10 - p10), 20, 75);
+                  const vlNacht = (t) => clamp(vlTag(t) - absenk, 20, 75);
+                  const ats = [20, 10, 0, -10, -15];
+                  const tagPts = ats.map((t) => `${mapX(t).toFixed(1)},${mapY(vlTag(t)).toFixed(1)}`).join(' ');
+                  const nachtPts = ats.map((t) => `${mapX(t).toFixed(1)},${mapY(vlNacht(t)).toFixed(1)}`).join(' ');
+                  const areaPts = `${mapX(20).toFixed(1)},${yB} ${tagPts} ${mapX(-15).toFixed(1)},${yB}`;
+                  const xGrid = ats.map((t) => `<line x1="${mapX(t).toFixed(1)}" y1="${yT}" x2="${mapX(t).toFixed(1)}" y2="${yB}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/><text x="${mapX(t).toFixed(1)}" y="${yB + 15}" text-anchor="middle" fill="currentColor" opacity="0.65" font-size="10">${t > 0 ? '+' + t : t}°</text>`).join('');
+                  const yGrid = [20, 30, 40, 50, 60, 70].map((v) => `<line x1="${xL}" y1="${mapY(v).toFixed(1)}" x2="${xR}" y2="${mapY(v).toFixed(1)}" stroke="rgba(148,163,184,0.18)" stroke-width="1"/><text x="${xL - 6}" y="${(mapY(v) + 3.5).toFixed(1)}" text-anchor="end" fill="currentColor" opacity="0.65" font-size="10">${v}°</text>`).join('');
+                  const atX = mapX(clamp(at, -15, 20));
+                  const istY = mapY(clamp(ist, 20, 75));
+                  const sollY = mapY(clamp(soll, 20, 75));
+                  const dotColor = (soll >= 25 && Math.abs(ist - soll) > 5) ? '#ef4444' : '#22c55e';
+                  const lblAnchor = at < -5 ? 'end' : 'start';
+                  const lblX = at < -5 ? atX - 10 : atX + 10;
+                  return `<div style="width:100%;text-align:left;"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;"><span style="font-size:15px;font-weight:700;">HK2 Heizkurve & Arbeitspunkt</span><span style="font-size:11px;opacity:0.7;">AT ${fmt(at)} °C</span></div><svg viewBox="0 0 360 205" style="width:100%;height:auto;display:block;overflow:visible;"><defs><linearGradient id="hk2Grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316" stop-opacity="0.28"/><stop offset="100%" stop-color="#f97316" stop-opacity="0.02"/></linearGradient></defs>${xGrid}${yGrid}<polygon points="${areaPts}" fill="url(#hk2Grad)"/><polyline points="${nachtPts}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6,4"/><polyline points="${tagPts}" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/><circle cx="${mapX(10).toFixed(1)}" cy="${mapY(p10).toFixed(1)}" r="3.5" fill="#f97316"/><circle cx="${mapX(-10).toFixed(1)}" cy="${mapY(m10).toFixed(1)}" r="3.5" fill="#f97316"/><line x1="${atX.toFixed(1)}" y1="${yT}" x2="${atX.toFixed(1)}" y2="${yB}" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="3,3"/>${soll >= 20 ? `<circle cx="${atX.toFixed(1)}" cy="${sollY.toFixed(1)}" r="5" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.85"/>` : ''}<circle cx="${atX.toFixed(1)}" cy="${istY.toFixed(1)}" r="6" fill="${dotColor}" stroke="#ffffff" stroke-width="2"/><text x="${lblX.toFixed(1)}" y="${(istY - 8).toFixed(1)}" text-anchor="${lblAnchor}" fill="${dotColor}" font-size="11" font-weight="700">VL ${fmt(ist)} °C</text></svg><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;font-size:11px;opacity:0.85;margin-top:2px;"><span><span style="color:#f97316;">━</span> Kurve (+10°→${fmt(p10,0)}° / −10°→${fmt(m10,0)}°)</span><span><span style="color:#38bdf8;">╌</span> Absenkung (−${fmt(absenk,0)}°)</span><span><span style="color:${dotColor};">●</span> Ist</span></div></div>`;
+                ]]]
+
+  # ---------------------------------------------------------------------------
+  # 5. Boiler 01
+  # ---------------------------------------------------------------------------
+  - title: Boiler 01
+    path: boiler-01
+    icon: mdi:water-boiler
+    badges: []
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_boiler01.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_boiler_1_temperatur_oben
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - sensor.froeling_boiler_1_pumpe_ansteuerung
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
+            - entities:
+                - binary_sensor.froeling_boiler_1_pumpe_ansteuerung_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+
+      - type: entities
+        title: Zustand
+        show_header_toggle: false
+        entities:
+          - entity: sensor.froeling_boiler_1_temperatur_oben
+            name: Temperatur Oben
+          - entity: sensor.froeling_boiler_1_temperatur_solarreferenz
+            name: Temperatur Solarreferenz
+          - entity: sensor.froeling_boiler_1_pumpe_ansteuerung
+            name: Pumpe Ansteuerung
+
+      - type: entities
+        title: Einstellungen
+        show_header_toggle: false
+        entities:
+          - entity: number.froeling_boiler_1_gewunschte_boilertemperatur
+            name: Gewünschte Boilertemperatur
+          - entity: number.froeling_boiler_1_nachladen_wenn_boilertemperatur_unter
+            name: Nachladen wenn Boilertemperatur unter
+
+  # ---------------------------------------------------------------------------
+  # 6. Puffer 01
+  # ---------------------------------------------------------------------------
+  - title: Puffer 01
+    path: puffer-01
+    icon: mdi:storage-tank
+    badges: []
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_puffer01.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_kesseltemperatur
+                - sensor.froeling_puffer_1_temperatur_oben
+                - sensor.froeling_puffer_1_temperatur_unten
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - sensor.froeling_puffer_1_ladezustand
+                - sensor.froeling_puffer_1_pufferpumpen_ansteuerung
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
+            - entities:
+                - binary_sensor.froeling_puffer_1_pufferpumpen_ansteuerung_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+            - entities:
+                - sensor.froeling_kesselzustand
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: |-
+                    ${
+                      ["Heizen", "SH Heizen", "Teillast"].includes(entity.state) ? "fill-red" : "fill-grey"
+                    }
+
+      - type: entities
+        title: Zustand
+        show_header_toggle: false
+        entities:
+          - entity: sensor.froeling_puffer_1_temperatur_oben
+            name: Temperatur Oben
+          - entity: sensor.froeling_puffer_1_temperatur_mitte
+            name: Temperatur Mitte
+          - entity: sensor.froeling_puffer_1_temperatur_unten
+            name: Temperatur Unten
+          - entity: sensor.froeling_puffer_1_ladezustand
+            name: Ladezustand
+          - entity: sensor.froeling_puffer_1_pufferpumpen_ansteuerung
+            name: Pufferpumpen Ansteuerung
+
+  # ---------------------------------------------------------------------------
+  # 7. Zirkulationspumpe
+  # ---------------------------------------------------------------------------
+  - title: Zirk. Pumpe
+    path: zirk-pumpe
+    icon: mdi:pump
+    badges: []
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_zirkulationspumpe.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_ruecklauftemperatur_an_der_zirkulations_leitung
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - sensor.froeling_drehzahl_der_zirkulations_pumpe
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
+            - entities:
+                - binary_sensor.froeling_zirkulationspumpe_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+
+      - type: entities
+        title: Zustand
+        show_header_toggle: false
+        entities:
+          - entity: sensor.froeling_ruecklauftemperatur_an_der_zirkulations_leitung
+            name: Rücklauftemperatur Zirkulationsleitung
+          - entity: sensor.froeling_stromungsschalter_an_der_brauchwasser_leitung
+            name: Strömungsschalter Brauchwasser
+          - entity: sensor.froeling_drehzahl_der_zirkulations_pumpe
+            name: Drehzahl Zirkulationspumpe
+
+      - type: entities
+        title: Einstellungen
+        show_header_toggle: false
+        entities:
+          - entity: number.froeling_bei_welcher_rl_temperatur_an_der_zirkulationsleitung_soll_die_pumpe_ausschalten
+            name: Pumpe ausschalten ab RL-Temperatur
+
+  # ---------------------------------------------------------------------------
+  # 8. Solarthermie (korrigierte Solar-Sensoren statt 2024er Copy-Paste-Bug)
+  # ---------------------------------------------------------------------------
+  - title: Solarthermie
+    path: solarthermie
+    icon: mdi:solar-power
+    badges: []
+    cards:
+      - type: custom:floorplan-card
+        full_height: false
+        config:
+          image: /local/froeling/froeling_solarthermie.svg
+          cache: false
+          stylesheet: /local/froeling/home.css
+          defaults:
+            hover_action: hover-info
+            tap_action: more-info
+          rules:
+            - entities:
+                - sensor.froeling_solar_kollektortemperatur
+                - sensor.froeling_solar_kollektor_vorlauftemperatur
+                - sensor.froeling_solar_kollektor_rucklauftemperatur
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
+            - entities:
+                - sensor.froeling_ansteuerung_kollektorpumpe
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.text_set
+                service_data: >-
+                  ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
+            - entities:
+                - binary_sensor.froeling_kollektorpumpe_an_aus
+              tap_action: false
+              state_action:
+                action: call-service
+                service: floorplan.class_set
+                service_data:
+                  class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
+
+      - type: entities
+        title: Zustand & Ertrag
+        show_header_toggle: false
+        entities:
+          - entity: sensor.froeling_solar_kollektortemperatur
+            name: Kollektortemperatur
+          - entity: sensor.froeling_solar_kollektor_vorlauftemperatur
+            name: Kollektor Vorlauf
+          - entity: sensor.froeling_solar_kollektor_rucklauftemperatur
+            name: Kollektor Rücklauf
+          - entity: sensor.froeling_aktuelle_leistung_solar_wmz
+            name: Aktuelle Leistung (WMZ)
+          - entity: sensor.froeling_ansteuerung_kollektorpumpe
+            name: Kollektorpumpe Ansteuerung
+          - entity: sensor.froeling_solar_dfl_sensor_l_h
+            name: Durchfluss (L/h)
+          - entity: sensor.froeling_solar_tagesertrag
+            name: Tagesertrag (kWh)
+          - entity: sensor.froeling_solar_gesamtertrag_gesamt
+            name: Gesamtertrag (kWh)
+          - entity: sensor.froeling_laufzeit_kollektorpumpe
+            name: Laufzeit Kollektorpumpe
+
+  # 9. Austragung & Pellet-Tankbuch
+  - title: Austragung & Tankbuch
+    path: austragung-tankbuch
+    icon: mdi:silo
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: custom:floorplan-card
+            full_height: false
+            grid_options:
+              columns: full
+            config:
+              image: /local/froeling/froeling_austragung.svg
+              cache: false
+              stylesheet: /local/froeling/home.css
+              defaults:
+                hover_action: hover-info
+                tap_action: more-info
+              rules:
+                - entities:
+                    - sensor.froeling_pelletlager_restbestand
+                    - sensor.froeling_resetierbarer_t_zaehler
+                  tap_action: false
+                  state_action:
+                    action: call-service
+                    service: floorplan.text_set
+                    service_data: >-
+                      ${isNaN(Number(entity.state)) ? "-" :
+                      Number(entity.state).toFixed(2) + "t"}
+                - entities:
+                    - sensor.froeling_fuellstand_im_pelletsbehaelter
+                  tap_action: false
+                  state_action:
+                    action: call-service
+                    service: floorplan.text_set
+                    service_data: >-
+                      ${isNaN(Number(entity.state)) ? "-" :
+                      Math.round(Number(entity.state)) + "%"}
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froling_pellet_tankbuch
+            icon: mdi:truck-delivery-outline
+            grid_options:
+              columns: full
+            primary: >
+              {% set rest_t = states('sensor.froeling_pelletlager_restbestand') | float(0) %}
+              {% set min_t = states('number.froeling_pelletlager_mindestbestand') | float(0) %}
+              {% set nutz = [rest_t * 1000 - ((min_t * 1000) if min_t > 0 else 500), 0] | max %}
+              {% set gew = [0.150, 0.127, 0.112, 0.081, 0.042, 0.031, 0.031, 0.031, 0.046, 0.081, 0.119, 0.150] %}
+              {% set monate = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] %}
+              {% set e = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum') %}
+              {% set ns = namespace(j=9000) %}
+              {% if e | length >= 2 %}
+                {% set span = (as_datetime(e[-1].datum).date() - as_datetime(e[0].datum).date()).days %}
+                {% set kg_s = e[1:] | sum(attribute='kg') | float(0) %}
+                {% if span >= 120 and kg_s > 500 %}{% set ns.j = (kg_s / span) * 365.25 %}{% endif %}
+              {% endif %}
+              {% set s = namespace(rem=nutz, days=0, m=now().month, done=false) %}
+              {% set rt = [30 - now().day, 0] | max %}
+              {% set b0 = ns.j * gew[s.m - 1] * (rt / 30.0) %}
+              {% if s.rem <= b0 and b0 > 0 %}
+                {% set s.days = (rt * (s.rem / b0)) | round(0) | int %}{% set s.done = true %}
+              {% else %}
+                {% set s.rem = s.rem - b0 %}{% set s.days = s.days + rt %}
+              {% endif %}
+              {% for i in range(36) %}
+                {% if not s.done %}
+                  {% set s.m = (s.m % 12) + 1 %}
+                  {% set b = ns.j * gew[s.m - 1] %}
+                  {% if s.rem <= b and b > 0 %}
+                    {% set s.days = s.days + (30.4 * (s.rem / b)) | round(0) | int %}{% set s.done = true %}
+                  {% else %}
+                    {% set s.rem = s.rem - b %}{% set s.days = s.days + 30 %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              {% set z = now() + timedelta(days=s.days) %}
+              Nächster Einkauf: {{ monate[z.month - 1] }} {{ z.year }}
+            secondary: >
+              {% set rest_t = states('sensor.froeling_pelletlager_restbestand') | float(0) %}
+              {% set min_t = states('number.froeling_pelletlager_mindestbestand') | float(0) %}
+              {% set nutz = [rest_t * 1000 - ((min_t * 1000) if min_t > 0 else 500), 0] | max %}
+              {% set gew = [0.150, 0.127, 0.112, 0.081, 0.042, 0.031, 0.031, 0.031, 0.046, 0.081, 0.119, 0.150] %}
+              {% set e = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum') %}
+              {% set ns = namespace(j=9000) %}
+              {% if e | length >= 2 %}
+                {% set span = (as_datetime(e[-1].datum).date() - as_datetime(e[0].datum).date()).days %}
+                {% set kg_s = e[1:] | sum(attribute='kg') | float(0) %}
+                {% if span >= 120 and kg_s > 500 %}{% set ns.j = (kg_s / span) * 365.25 %}{% endif %}
+              {% endif %}
+              {% set s = namespace(rem=nutz, days=0, m=now().month, done=false) %}
+              {% set rt = [30 - now().day, 0] | max %}
+              {% set b0 = ns.j * gew[s.m - 1] * (rt / 30.0) %}
+              {% if s.rem <= b0 and b0 > 0 %}
+                {% set s.days = (rt * (s.rem / b0)) | round(0) | int %}{% set s.done = true %}
+              {% else %}
+                {% set s.rem = s.rem - b0 %}{% set s.days = s.days + rt %}
+              {% endif %}
+              {% for i in range(36) %}
+                {% if not s.done %}
+                  {% set s.m = (s.m % 12) + 1 %}
+                  {% set b = ns.j * gew[s.m - 1] %}
+                  {% if s.rem <= b and b > 0 %}
+                    {% set s.days = s.days + (30.4 * (s.rem / b)) | round(0) | int %}{% set s.done = true %}
+                  {% else %}
+                    {% set s.rem = s.rem - b %}{% set s.days = s.days + 30 %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              Reichweite ~{{ s.days }} Tage · Ø {{ "%.1f"|format(ns.j / 1000.0)|replace(".", ",") }} t/Jahr
+            icon_color: >
+              {% set rest_t = states('sensor.froeling_pelletlager_restbestand') | float(0) %}
+              {% set min_t = states('number.froeling_pelletlager_mindestbestand') | float(0) %}
+              {% set nutz = [rest_t * 1000 - ((min_t * 1000) if min_t > 0 else 500), 0] | max %}
+              {% set gew = [0.150, 0.127, 0.112, 0.081, 0.042, 0.031, 0.031, 0.031, 0.046, 0.081, 0.119, 0.150] %}
+              {% set e = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum') %}
+              {% set ns = namespace(j=9000) %}
+              {% if e | length >= 2 %}
+                {% set span = (as_datetime(e[-1].datum).date() - as_datetime(e[0].datum).date()).days %}
+                {% set kg_s = e[1:] | sum(attribute='kg') | float(0) %}
+                {% if span >= 120 and kg_s > 500 %}{% set ns.j = (kg_s / span) * 365.25 %}{% endif %}
+              {% endif %}
+              {% set s = namespace(rem=nutz, days=0, m=now().month, done=false) %}
+              {% set rt = [30 - now().day, 0] | max %}
+              {% set b0 = ns.j * gew[s.m - 1] * (rt / 30.0) %}
+              {% if s.rem <= b0 and b0 > 0 %}
+                {% set s.days = (rt * (s.rem / b0)) | round(0) | int %}{% set s.done = true %}
+              {% else %}
+                {% set s.rem = s.rem - b0 %}{% set s.days = s.days + rt %}
+              {% endif %}
+              {% for i in range(12) %}
+                {% if not s.done %}
+                  {% set s.m = (s.m % 12) + 1 %}
+                  {% set b = ns.j * gew[s.m - 1] %}
+                  {% if s.rem <= b and b > 0 %}
+                    {% set s.days = s.days + (30.4 * (s.rem / b)) | round(0) | int %}{% set s.done = true %}
+                  {% else %}
+                    {% set s.rem = s.rem - b %}{% set s.days = s.days + 30 %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+              {% if s.days <= 30 %}red{% elif s.days <= 60 %}amber{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froeling_fuellstand_im_pelletsbehaelter
+            name: Behälter
+            icon: mdi:gauge
+            icon_color: amber
+            grid_options:
+              columns: 4
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froeling_pelletlager_restbestand
+            name: Pelletlager
+            icon: mdi:silo
+            icon_color: green
+            grid_options:
+              columns: 4
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froeling_pelletverbrauch_gesamt
+            name: Gesamt
+            icon: mdi:weight
+            icon_color: deep-orange
+            grid_options:
+              columns: 4
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_pelletverbrauch_resetierbar_gesamt
+            icon: mdi:restart
+            icon_color: blue
+            grid_options:
+              columns: 6
+            primary: >
+              {% set t = states('sensor.froeling_resetierbarer_t_zaehler') | float(0) %}
+              {% set k = states('sensor.froeling_resetierbarer_kg_zaehler') | float(0) %}
+              Zähler: {{ "%.0f"|format(t) }} t · {{ "%.0f"|format(k) }} kg
+            secondary: >
+              {% set kg = states('sensor.froeling_pelletverbrauch_resetierbar_gesamt') | float(0) %}
+              {% set r = states('input_datetime.froeling_zaehler_letzter_reset') %}
+              {% if r not in ['unknown', 'unavailable', 'none', ''] %}
+                {% set dt = as_datetime(r) %}
+                {% set tage = (now().date() - dt.date()).days %}
+                Reset {{ dt.strftime('%d.%m.%y') }}{% if tage >= 7 %} · Ø {{ "%.1f"|format(kg / tage)|replace(".", ",") }} kg/T{% else %} ({{ "{:,.0f}".format(kg * 4.8).replace(",", ".") }} kWh){% endif %}
+              {% else %}
+                {{ "{:,.0f}".format(kg * 4.8).replace(",", ".") }} kWh
+              {% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_pelletverbrauch_gesamt
+            icon: mdi:fire
+            icon_color: light-blue
+            grid_options:
+              columns: 6
+            primary: >
+              {% set t = states('sensor.froeling_pelletverbrauch_gesamt') | float(0) %}
+              {{ "{:,.0f}".format(t * 4800).replace(",", ".") }} kWh
+            secondary: >
+              Heizwert 4,8 kWh/kg
+            tap_action:
+              action: more-info
+
+          - type: statistics-graph
+            title: Verbrauch pro Monat (t)
+            chart_type: bar
+            period: month
+            stat_types:
+              - change
+            days_to_show: 365
+            grid_options:
+              columns: full
+              rows: 4
+            entities:
+              - entity: sensor.froeling_pelletverbrauch_gesamt
+                name: Monatsverbrauch (t)
+
+          - type: entities
+            title: Einstellungen
+            show_header_toggle: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: switch.froeling_automatische_pelletsaustragung_deaktivieren
+                name: Automatische Austragung deaktivieren
+              - entity: number.froeling_pelletlager_mindestbestand
+                name: Pelletlager Mindestbestand (t)
+              - entity: input_datetime.froeling_zaehler_letzter_reset
+                name: Zähler letzter Reset
+
+      - type: grid
+        cards:
+          - type: custom:mushroom-entity-card
+            entity: sensor.froling_pelletpreis_aktuell_eur_t
+            name: Aktuell €/t
+            icon: mdi:tag-outline
+            icon_color: amber
+            grid_options:
+              columns: 6
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froling_pelletpreis_durchschnitt_eur_t
+            name: Ø Preis €/t
+            icon: mdi:chart-line
+            icon_color: blue
+            grid_options:
+              columns: 6
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froling_pelletpreis_aktuell_eur_kwh
+            name: Preis €/kWh
+            icon: mdi:fire
+            icon_color: deep-orange
+            grid_options:
+              columns: 6
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froling_pelletlager_wert_aktuell
+            name: Lagerwert
+            icon: mdi:silo
+            icon_color: green
+            grid_options:
+              columns: 6
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froling_pellets_getankt_gesamt
+            name: Getankt gesamt
+            icon: mdi:weight-kilogram
+            icon_color: orange
+            grid_options:
+              columns: 6
+
+          - type: custom:mushroom-entity-card
+            entity: sensor.froling_pelletkosten_gesamt
+            name: Kosten gesamt
+            icon: mdi:cash-multiple
+            icon_color: red
+            grid_options:
+              columns: 6
+
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Preisentwicklung & Tankmengen
+              show_states: false
+            graph_span: 3y
+            span:
+              end: day
+            apex_config:
+              chart:
+                height: 220
+                toolbar:
+                  show: true
+                  tools:
+                    download: false
+                    selection: false
+                    zoom: true
+                    zoomin: true
+                    zoomout: true
+                    pan: true
+                    reset: true
+              grid:
+                borderColor: rgba(255,255,255,0.08)
+                strokeDashArray: 4
+              legend:
+                show: true
+                position: top
+              markers:
+                size: 5
+              tooltip:
+                x:
+                  format: dd.MM.yyyy
+            yaxis:
+              - id: preis
+                min: 0
+                decimals: 0
+                apex_config:
+                  title:
+                    text: €/t
+              - id: menge
+                opposite: true
+                min: 0
+                decimals: 0
+                apex_config:
+                  title:
+                    text: kg
+            series:
+              - entity: sensor.froling_pellet_tankbuch
+                name: Menge (kg)
+                type: column
+                yaxis_id: menge
+                color: '#f59e0b'
+                opacity: 0.45
+                data_generator: |
+                  const list = (entity.attributes.eintraege || []).slice()
+                    .sort((a, b) => a.datum.localeCompare(b.datum));
+                  return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.kg)]);
+              - entity: sensor.froling_pellet_tankbuch
+                name: Preis (€/t)
+                type: line
+                yaxis_id: preis
+                color: '#38bdf8'
+                stroke_width: 3
+                data_generator: |
+                  const list = (entity.attributes.eintraege || []).slice()
+                    .sort((a, b) => a.datum.localeCompare(b.datum));
+                  return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.eur_pro_t)]);
+
+          - type: entities
+            title: Neue Betankung eintragen
+            show_header_toggle: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: input_datetime.froeling_betankung_datum
+                name: Lieferdatum
+              - entity: input_number.froeling_betankung_menge_kg
+                name: Menge (kg)
+              - entity: input_number.froeling_betankung_preis_eur
+                name: Gesamtpreis (€)
+              - entity: input_text.froeling_betankung_lieferant
+                name: Lieferant / Notiz
+
+          - type: custom:mushroom-template-card
+            grid_options:
+              columns: full
+            primary: >
+              {% set kg = states('input_number.froeling_betankung_menge_kg') | float(0) %}
+              {% set eur = states('input_number.froeling_betankung_preis_eur') | float(0) %}
+              {% if kg > 0 and eur > 0 %}
+                Vorschau: {{ "%.2f"|format(eur / (kg / 1000.0))|replace(".", ",") }} €/t · {{ "%.2f"|format((eur / (kg * 4.8)) * 100.0)|replace(".", ",") }} ct/kWh
+              {% else %}
+                Menge (kg) und Gesamtpreis (€) eingeben
+              {% endif %}
+            secondary: >
+              {% set kg = states('input_number.froeling_betankung_menge_kg') | float(0) %}
+              {% set eur = states('input_number.froeling_betankung_preis_eur') | float(0) %}
+              {% if kg > 0 and eur > 0 %}
+                {{ "%.2f"|format(kg / 1000.0)|replace(".", ",") }} t · ca. {{ "{:,.0f}".format(kg * 4.8).replace(",", ".") }} kWh
+              {% else %}
+                Berechnung erfolgt automatisch vor dem Speichern
+              {% endif %}
+            icon: mdi:calculator-variant-outline
+            icon_color: >
+              {% set kg = states('input_number.froeling_betankung_menge_kg') | float(0) %}
+              {% set eur = states('input_number.froeling_betankung_preis_eur') | float(0) %}
+              {{ 'green' if (kg > 0 and eur > 0) else 'grey' }}
+
+          - type: custom:mushroom-template-card
+            primary: Betankung speichern
+            secondary: Ins Tankbuch übernehmen
+            icon: mdi:content-save-plus
+            icon_color: green
+            grid_options:
+              columns: 6
+            tap_action:
+              action: call-service
+              service: script.froeling_pellet_betankung_speichern
+
+          - type: custom:mushroom-template-card
+            primary: Rückgängig
+            secondary: Letzten Eintrag löschen
+            icon: mdi:undo-variant
+            icon_color: red
+            grid_options:
+              columns: 6
+            tap_action:
+              action: call-service
+              service: script.froeling_pellet_letzte_betankung_loeschen
+              confirmation:
+                text: Letzte eingetragene Betankung wirklich entfernen?
+
+          - type: markdown
+            title: Tankbuch-Historie
+            grid_options:
+              columns: full
+            card_mod:
+              style:
+                ha-markdown$: |
+                  table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 0.86em;
+                  }
+                  th {
+                    padding: 6px 4px;
+                    border-bottom: 2px solid var(--divider-color);
+                    color: var(--secondary-text-color);
+                    font-weight: 600;
+                  }
+                  td {
+                    padding: 6px 4px;
+                    border-bottom: 1px solid var(--divider-color);
+                  }
+                  tbody tr:nth-child(even) {
+                    background: rgba(127, 127, 127, 0.06);
+                  }
+            content: |
+              {% set eintraege = (state_attr('sensor.froling_pellet_tankbuch', 'eintraege') or []) | sort(attribute='datum', reverse=true) %}
+              {% if eintraege | length == 0 %}
+              *Noch keine Betankungen eingetragen.*
+              {% else %}
+              {% set sum_kg = eintraege | sum(attribute='kg') | float(0) %}
+              {% set sum_eur = eintraege | sum(attribute='preis') | float(0) %}
+              {% set avg_t = (sum_eur / (sum_kg / 1000.0)) if sum_kg > 0 else 0 %}
+              | Datum | Menge | Preis | €/t | Trend | Lieferant |
+              | :--- | ---: | ---: | ---: | :---: | :--- |
+              {% for e in eintraege -%}
+              {% set badge = '🟢' if e.eur_pro_t <= avg_t else '🔴' -%}
+              | **{{ e.datum[8:10] }}.{{ e.datum[5:7] }}.{{ e.datum[2:4] }}** | {{ "{:,.0f}".format(e.kg).replace(",", ".") }} kg | {{ "{:,.0f}".format(e.preis).replace(",", ".") }} € | **{{ "%.0f"|format(e.eur_pro_t) }} €** | {{ badge }} | {{ e.notiz or "–" }} |
+              {% endfor %}
+
+              ---
+              **Gesamt ({{ eintraege | length }}×):** {{ "{:,.0f}".format(sum_kg).replace(",", ".") }} kg · {{ "{:,.2f}".format(sum_eur).replace(",", "X").replace(".", ",").replace("X", ".") }} € · Ø **{{ "%.2f"|format(avg_t)|replace(".", ",") }} €/t**
+              {% endif %}
+
+  # 10. Wartung, Reinigungsbuch & Push-Center
+  - type: sections
+    title: Wartung
+    path: wartung
+    icon: mdi:wrench-outline
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Wartung & Service
+            heading_style: title
+            icon: mdi:wrench-outline
+            grid_options:
+              columns: full
+
+          - type: custom:modern-circular-gauge
+            entity: sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung
+            name: Asche leeren in
+            min: 0
+            max: 300
+            needle: false
+            smooth_segments: true
+            grid_options:
+              columns: 6
+            segments:
+              - from: 0
+                color: '#ef4444'
+              - from: 40
+                color: '#f59e0b'
+              - from: 100
+                color: '#22c55e'
+
+          - type: custom:modern-circular-gauge
+            entity: sensor.froeling_stunden_seit_letzter_wartung
+            name: Seit Wartung
+            min: 0
+            max: 2500
+            needle: false
+            smooth_segments: true
+            grid_options:
+              columns: 6
+            segments:
+              - from: 0
+                color: '#22c55e'
+              - from: 1500
+                color: '#f59e0b'
+              - from: 2000
+                color: '#ef4444'
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung
+            icon: mdi:delete-variant
+            grid_options:
+              columns: 6
+            primary: >
+              {% set h = states('sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung') | float(0) %}
+              Aschebox: {{ "%.0f"|format(h) }} h
+            secondary: >
+              {% set h = states('sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung') | float(0) %}
+              {% if h <= 30 %}Bald entleeren!{% elif h <= 100 %}Demnächst fällig{% else %}Im grünen Bereich{% endif %}
+            icon_color: >
+              {% set h = states('sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung') | float(0) %}
+              {% if h <= 30 %}red{% elif h <= 100 %}amber{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_stunden_seit_letzter_wartung
+            icon: mdi:tools
+            grid_options:
+              columns: 6
+            primary: >
+              {% set h = states('sensor.froeling_stunden_seit_letzter_wartung') | float(0) %}
+              Wartung: {{ "{:,.0f}".format(h).replace(",", ".") }} h
+            secondary: >
+              {% set h = states('sensor.froeling_stunden_seit_letzter_wartung') | float(0) %}
+              {% if h >= 2000 %}Wartung fällig!{% elif h >= 1500 %}Noch {{ "%.0f"|format(2000 - h) }} h{% else %}Noch {{ "%.0f"|format(2000 - h) }} h frei{% endif %}
+            icon_color: >
+              {% set h = states('sensor.froeling_stunden_seit_letzter_wartung') | float(0) %}
+              {% if h >= 2000 %}red{% elif h >= 1500 %}amber{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_aktuelle_fehler
+            grid_options:
+              columns: 6
+            primary: "{{ states('sensor.froeling_aktuelle_fehler') }}"
+            secondary: >
+              {% if is_state('binary_sensor.froeling_fehler_aktiv', 'on') or is_state('binary_sensor.froeling_kessel_storung', 'on') %}
+                Störung aktiv!
+              {% else %}
+                Kessel störungsfrei
+              {% endif %}
+            icon: >
+              {% if is_state('binary_sensor.froeling_fehler_aktiv', 'on') or is_state('binary_sensor.froeling_kessel_storung', 'on') %}
+                mdi:alert-octagon
+              {% else %}
+                mdi:check-circle-outline
+              {% endif %}
+            icon_color: >
+              {% if is_state('binary_sensor.froeling_fehler_aktiv', 'on') or is_state('binary_sensor.froeling_kessel_storung', 'on') %}
+                red
+              {% else %}
+                green
+              {% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_heizungsdruck
+            icon: mdi:gauge
+            grid_options:
+              columns: 6
+            primary: >
+              {% if states('sensor.froeling_heizungsdruck') | is_number %}
+                {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
+                Druck: {{ "%.2f"|format(p)|replace(".", ",") }} bar
+              {% else %}
+                Druck: –
+              {% endif %}
+            secondary: >
+              {% if not (states('sensor.froeling_heizungsdruck') | is_number) %}Optional (drucksensor.yaml)
+              {% else %}
+                {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
+                {% if p < 1.0 %}Druck zu niedrig!{% elif p > 2.5 %}Druck zu hoch!{% else %}Soll: 1,2–2,2 bar{% endif %}
+              {% endif %}
+            icon_color: >
+              {% if not (states('sensor.froeling_heizungsdruck') | is_number) %}grey
+              {% else %}
+                {% set p = states('sensor.froeling_heizungsdruck') | float(0) %}
+                {% if p < 1.0 or p > 2.5 %}red{% elif p < 1.2 or p > 2.2 %}amber{% else %}green{% endif %}
+              {% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froeling_anzahl_der_brennerstarts
+            icon: mdi:fire-circle
+            icon_color: deep-orange
+            grid_options:
+              columns: full
+            primary: >
+              {% set st = [states('sensor.froeling_anzahl_der_brennerstarts') | float(1), 1] | max %}
+              {% set h = states('sensor.froeling_stunden_im_pelletsbetrieb') | float(0) %}
+              Brennerstarts: {{ "{:,.0f}".format(st).replace(",", ".") }} (Ø {{ "%.2f"|format(h / st)|replace(".", ",") }} h/Start)
+            secondary: >
+              Gesamt {{ "{:,.0f}".format(states('sensor.froeling_betriebsstunden')|float(0)).replace(",", ".") }} h ·
+              Pellets {{ "{:,.0f}".format(states('sensor.froeling_stunden_im_pelletsbetrieb')|float(0)).replace(",", ".") }} h ·
+              Teillast {{ "{:,.0f}".format(states('sensor.froeling_stunden_in_teillastbetrieb')|float(0)).replace(",", ".") }} h
+            tap_action:
+              action: more-info
+
+          - type: entities
+            title: Sicherheit & Elektronik
+            show_header_toggle: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: binary_sensor.froeling_turkontaktschalter
+                name: Türkontaktschalter
+              - entity: binary_sensor.froeling_stb_eingang
+                name: Sicherheits-Temperaturbegrenzer (STB)
+              - entity: binary_sensor.froeling_not_aus_eingang
+                name: NOT-AUS Eingang
+              - entity: sensor.froeling_boardtemperatur
+                name: Boardtemperatur Kessel
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Wartungs- & Reinigungsbuch
+            heading_style: title
+            icon: mdi:clipboard-check-outline
+            grid_options:
+              columns: full
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froling_letzte_komplettreinigung
+            icon: mdi:broom
+            grid_options:
+              columns: 6
+            primary: Komplettreinigung
+            secondary: >
+              {% set d = states('sensor.froling_letzte_komplettreinigung') %}
+              {% set t = state_attr('sensor.froling_letzte_komplettreinigung', 'tage_her') %}
+              {% if t is number %}{{ d }} (vor {{ t }} T.){% else %}{{ d }}{% endif %}
+            icon_color: >
+              {% set t = state_attr('sensor.froling_letzte_komplettreinigung', 'tage_her') %}
+              {% if t is not number %}grey{% elif t >= 365 %}red{% elif t >= 300 %}amber{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froling_letzter_zyklonabscheider
+            icon: mdi:weather-hurricane
+            grid_options:
+              columns: 6
+            primary: Zyklonabscheider
+            secondary: >
+              {% set d = states('sensor.froling_letzter_zyklonabscheider') %}
+              {% set t = state_attr('sensor.froling_letzter_zyklonabscheider', 'tage_her') %}
+              {% if t is number %}{{ d }} (vor {{ t }} T.){% else %}{{ d }}{% endif %}
+            icon_color: >
+              {% set t = state_attr('sensor.froling_letzter_zyklonabscheider', 'tage_her') %}
+              {% if t is not number %}grey{% elif t >= 180 %}red{% elif t >= 150 %}amber{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froling_letzte_pelletlager_reinigung
+            icon: mdi:silo
+            grid_options:
+              columns: 6
+            primary: Pelletlager gereinigt
+            secondary: >
+              {% set d = states('sensor.froling_letzte_pelletlager_reinigung') %}
+              {% set t = state_attr('sensor.froling_letzte_pelletlager_reinigung', 'tage_her') %}
+              {% if t is number %}{{ d }} (vor {{ t }} T.){% else %}{{ d }}{% endif %}
+            icon_color: >
+              {% set t = state_attr('sensor.froling_letzte_pelletlager_reinigung', 'tage_her') %}
+              {% if t is not number %}grey{% elif t >= 730 %}red{% elif t >= 600 %}amber{% else %}green{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: custom:mushroom-template-card
+            entity: sensor.froling_letzter_kaminkehrer
+            icon: mdi:account-hard-hat
+            grid_options:
+              columns: 6
+            primary: Kaminkehrer
+            secondary: >
+              {% set d = states('sensor.froling_letzter_kaminkehrer') %}
+              {% set t = state_attr('sensor.froling_letzter_kaminkehrer', 'tage_her') %}
+              {% if t is number %}{{ d }} (vor {{ t }} T.){% else %}{{ d }}{% endif %}
+            icon_color: >
+              {% set t = state_attr('sensor.froling_letzter_kaminkehrer', 'tage_her') %}
+              {% if t is not number %}grey{% elif t >= 365 %}red{% elif t >= 300 %}amber{% else %}blue{% endif %}
+            tap_action:
+              action: more-info
+
+          - type: entities
+            title: Neuen Eintrag hinzufügen
+            show_header_toggle: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: input_datetime.froeling_wartung_datum
+                name: Datum
+              - entity: input_select.froeling_wartung_art
+                name: Maßnahme
+              - entity: input_number.froeling_wartung_kosten_eur
+                name: Kosten (€, optional)
+              - entity: input_text.froeling_wartung_notiz
+                name: Notiz / Firma
+
+          - type: custom:mushroom-template-card
+            primary: Eintrag speichern
+            secondary: Ins Wartungsbuch übernehmen
+            icon: mdi:content-save-plus
+            icon_color: green
+            grid_options:
+              columns: 6
+            tap_action:
+              action: call-service
+              service: script.froeling_wartung_speichern
+
+          - type: custom:mushroom-template-card
+            primary: Rückgängig
+            secondary: Letzten Eintrag löschen
+            icon: mdi:undo-variant
+            icon_color: red
+            grid_options:
+              columns: 6
+            tap_action:
+              action: call-service
+              service: script.froeling_wartung_letzten_loeschen
+              confirmation:
+                text: Letzten Wartungseintrag wirklich entfernen?
+
+          - type: markdown
+            title: Wartungs-Historie
+            grid_options:
+              columns: full
+            card_mod:
+              style:
+                ha-markdown$: |
+                  table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    font-size: 0.86em;
+                  }
+                  th {
+                    padding: 6px 4px;
+                    border-bottom: 2px solid var(--divider-color);
+                    color: var(--secondary-text-color);
+                    font-weight: 600;
+                  }
+                  td {
+                    padding: 6px 4px;
+                    border-bottom: 1px solid var(--divider-color);
+                  }
+                  tbody tr:nth-child(even) {
+                    background: rgba(127, 127, 127, 0.06);
+                  }
+            content: |
+              {% set eintraege = (state_attr('sensor.froling_wartungsbuch', 'eintraege') or []) | sort(attribute='datum', reverse=true) %}
+              {% if eintraege | length == 0 %}
+              *Noch keine Wartungen oder Reinigungen eingetragen.*
+              {% else %}
+              {% set sum_eur = eintraege | sum(attribute='kosten') | float(0) %}
+              | Datum | Maßnahme | Std. | Kosten | Notiz |
+              | :--- | :--- | ---: | ---: | :--- |
+              {% for e in eintraege -%}
+              {% set ico = '🧹' if e.art == 'Komplettreinigung / Wartung' else ('🌀' if e.art == 'Zyklonabscheider geleert' else ('🏗️' if e.art == 'Pelletlager gereinigt' else ('🎩' if e.art == 'Kaminkehrer' else ('🗑️' if e.art == 'Aschebox geleert' else '🔧')))) -%}
+              | **{{ e.datum[8:10] }}.{{ e.datum[5:7] }}.{{ e.datum[2:4] }}** | {{ ico }} {{ e.art }} | {{ "{:,.0f}".format(e.bh).replace(",", ".") ~ " h" if e.bh > 0 else "–" }} | {{ "%.2f"|format(e.kosten)|replace(".", ",") ~ " €" if e.kosten > 0 else "–" }} | {{ e.notiz or "–" }} |
+              {% endfor %}
+
+              ---
+              **Gesamt:** {{ eintraege | length }} Einträge · **{{ "{:,.2f}".format(sum_eur).replace(",", "X").replace(".", ",").replace("X", ".") }} €** Wartungskosten
+              {% endif %}
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Push-Alarme
+            heading_style: title
+            icon: mdi:bell-ring-outline
+            grid_options:
+              columns: full
+
+          - type: tile
+            entity: input_boolean.froeling_push_aktiv
+            name: Push-Alarme
+            icon: mdi:bell-ring
+            color: green
+            grid_options:
+              columns: 6
+            tap_action:
+              action: toggle
+
+          - type: tile
+            entity: script.froeling_push_test
+            name: Test-Push
+            icon: mdi:send-check
+            color: blue
+            grid_options:
+              columns: 6
+            tap_action:
+              action: perform-action
+              perform_action: script.froeling_push_test
+
+          - type: entities
+            title: Empfänger-Geräte auswählen
+            show_header_toggle: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: input_boolean.froeling_push_geraet_1_aktiv
+                name: Gerät 1 aktiv
+              - entity: input_text.froeling_push_geraet_1
+                name: Gerät 1 (notify.mobile_app_...)
+              - type: divider
+              - entity: input_boolean.froeling_push_geraet_2_aktiv
+                name: Gerät 2 aktiv
+              - entity: input_text.froeling_push_geraet_2
+                name: Gerät 2 (notify.mobile_app_...)
+              - type: divider
+              - entity: input_boolean.froeling_push_geraet_3_aktiv
+                name: Gerät 3 aktiv
+              - entity: input_text.froeling_push_geraet_3
+                name: Gerät 3 (optional)
+
+          - type: entities
+            title: Push-Kategorien & Grenzwerte
+            show_header_toggle: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: input_boolean.froeling_push_kritisch
+                name: Kritisch (Kessel & Druck)
+              - entity: input_boolean.froeling_push_wartung
+                name: Asche & Wartung (08–21 Uhr)
+              - entity: input_boolean.froeling_push_pellets
+                name: Pellet-Reserve (08–21 Uhr)
+              - entity: input_boolean.froeling_push_mischer
+                name: Mischer-Check HK1/HK2 (08–21 Uhr)
+              - type: divider
+              - entity: input_number.froeling_push_asche_grenze_h
+                name: Asche-Warnung unter
+              - entity: input_number.froeling_push_pellet_grenze_t
+                name: Pellet-Warnung unter
+
+
+
