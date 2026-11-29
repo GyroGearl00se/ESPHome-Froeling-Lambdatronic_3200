@@ -93,26 +93,31 @@ packages:
 | `fehlerpuffer.yaml` | Discrete safety inputs (door switch, STB, emergency stop, boiler release) + 5-register error buffer & active-fault binary sensor |
 | `drucksensor.yaml` | Optional analog heating pressure sensor (ADC) with configurable `drucksensor_pin` (use ADC1 pins only; avoid GPIO16/17 on Wemos D1 Mini ESP32) |
 
-### Home Assistant Dashboard & Optional Logbooks
+### Home Assistant Dashboard & Optional Packages
 
 - Dedicated Lovelace cards: <https://github.com/GyroGearl00se/lovelace-froeling-card>
+- Modern All-in-One 2026 Dashboard (incl. Live Siegert Efficiency Gauge, Heating Curves, Tankbuch, Wartung & Push-Center): `ha_dashboard_2026.yaml`  
 - Classic Floorplan dashboard & SVGs: `ha_dashboard.yaml` and `ha_dashboard/`
-- Modern Sections views for Logbooks & Maintenance:
-  - `ha_dashboard/view_tankbuch.yaml` (matches `docs/ha_dashboard_tankbuch.png`)
-  - `ha_dashboard/view_wartung.yaml` (matches `docs/ha_dashboard_wartung.png`)
+- Live O₂ / Siegert combustion chart (HTML): copy `www/froeling/siegert_o2_live.html` to `/config/www/froeling/siegert_o2_live.html` (embedded in `ha_dashboard_2026.yaml`)
+- Modern Sections views for Logbooks, Maintenance & Push-Center:
+  - `ha_dashboard/view_dashboard_tankbuch.yaml` (matches `docs/ha_dashboard_tankbuch.png`)
+  - `ha_dashboard/view_dashboard_wartung.yaml` (matches `docs/ha_dashboard_wartung.png` + Push-Center)
 
-#### Optional Home Assistant Packages (Pellet Logbook & Maintenance Logbook)
+#### Optional Home Assistant Packages (`packages/`)
 
-This repository includes two restart-safe Home Assistant packages that require no external database:
+This repository includes three restart-safe Home Assistant packages that require no external database:
 
-1. **`ha_dashboard/froeling_pellet_tankbuch.yaml` – Pellet Refill Logbook (`Pellet-Tankbuch`)**
+1. **`packages/froeling_tankbuch.yaml` – Pellet Refill Logbook (`Pellet-Tankbuch`)**
    - Tracks every pellet delivery (date, kg, total price, supplier/note) with undo support
    - Automatically calculates current price (`€/t` and `€/kWh`), weighted average price (`€/t`), total delivered kg, total costs (`€`), and current silo stock value (`€`)
    - Automatically records the last counter reset date when the resettable pellet counter drops back to `0`
-2. **`ha_dashboard/froeling_wartungsbuch.yaml` – Maintenance & Cleaning Logbook (`Wartungs- & Reinigungsbuch`)**
+2. **`packages/froeling_wartungsbuch.yaml` – Maintenance & Cleaning Logbook (`Wartungs- & Reinigungsbuch`)**
    - Tracks full cleaning/maintenance, cyclone separator emptying, pellet storage cleaning, chimney sweep, ash box emptying, and repairs
    - Automatically snapshots the current boiler operating hours (`sensor.froeling_betriebsstunden`) with each entry and tracks total maintenance costs (`€`)
    - Provides dedicated "last performed" sensors (date & days ago) for dashboard traffic-light badges
+3. **`packages/froeling_push.yaml` – Push Notification Center (`Push-Alarme`)**
+   - Configurable directly from the dashboard for up to 3 target devices (`notify.mobile_app_...`) + test push button
+   - Sends critical alerts immediately (boiler fault + automatic clearance, optional heating pressure `< 1.0` / `> 2.5 bar`) and daytime-only maintenance hints (`08:00–21:00`: ash box, pellet reserve, HK1/HK2 mixer deviation)
 
 ##### Installation in Home Assistant
 
@@ -121,20 +126,21 @@ This repository includes two restart-safe Home Assistant packages that require n
    homeassistant:
      packages: !include_dir_named packages
    ```
-2. **Copy the desired package file(s)** from `ha_dashboard/` into `/config/packages/`:
-   - `/config/packages/froeling_pellet_tankbuch.yaml`
+2. **Copy the desired package file(s)** from `packages/` into `/config/packages/`:
+   - `/config/packages/froeling_tankbuch.yaml`
    - `/config/packages/froeling_wartungsbuch.yaml`
-   *(Note: Check the `entity_id` in the reset automation inside `froeling_pellet_tankbuch.yaml` and adjust it if your ESPHome device name differs from `froeling`.)*
-3. **Restart Home Assistant** once so all `input_*` helpers, `script.*`, and `template` sensors are created.
+   - `/config/packages/froeling_push.yaml`
+   *(Note: Check the `entity_id` references if your ESPHome device name differs from `froeling`.)*
+3. **Restart Home Assistant** once so all `input_*` helpers, `script.*`, `automation.*`, and `template` sensors are created.
 4. **Install the HACS Frontend Cards** used by the dashboard views:
    - `Mushroom Cards` (`lovelace-mushroom`)
    - `ApexCharts Card` (`apexcharts-card`) – for the pellet price & quantity chart
    - `Modern Circular Gauge` (`modern-circular-gauge`) – for the ash & maintenance gauges
    - `card-mod` – for styled history tables
 5. **Import the Lovelace Dashboard Views** from `ha_dashboard/`:
-   - `ha_dashboard/view_tankbuch.yaml` – Pellet-Tankbuch (2-column Sections view)
-   - `ha_dashboard/view_wartung.yaml` – Wartung & Reinigungsbuch (2-column Sections view)
-   - Open your Home Assistant dashboard → **Edit (`✏️`) → `⋮` → Raw configuration editor** and append the view block(s) at the end under `views:` (or copy the individual `type: grid` sections into a Sections view via **Edit section → Show code editor**).
+   - `ha_dashboard/view_dashboard_tankbuch.yaml` – Pellet-Tankbuch (2-column Sections view)
+   - `ha_dashboard/view_dashboard_wartung.yaml` – Wartung, Reinigungsbuch & Push-Center (3-column Sections view)
+   - Open your Home Assistant dashboard → **Edit (`✏️`) → `+` (Add view) → `⋮` → Edit in YAML** and paste the view file completely.
 
 ### Home Assistant Energy Dashboard (Pellet Consumption & Cost Tracking)
 
@@ -143,15 +149,15 @@ You can track your pellet heating consumption and costs directly inside the offi
 1. Open **Settings → Dashboards → Energy**.
 2. Under **Gas consumption**, click **Add gas source**.
 3. Select the total pellet energy sensor **`sensor.froeling_pelletverbrauch_gesamt_kwh`** (unit: `kWh`, `device_class: energy`, `state_class: total_increasing`).
-4. *(Optional, requires `froeling_pellet_tankbuch.yaml`)* Select **"Use an entity with current price"** and choose **`sensor.froling_pelletpreis_aktuell_eur_kwh`** (`€/kWh`). Home Assistant will automatically calculate your daily, monthly, and yearly pellet heating costs based on your actual purchase prices!
+4. *(Optional, requires `packages/froeling_tankbuch.yaml`)* Select **"Use an entity with current price"** and choose **`sensor.froling_pelletpreis_aktuell_eur_kwh`** (`€/kWh`). Home Assistant will automatically calculate your daily, monthly, and yearly pellet heating costs based on your actual purchase prices!
 
 #### Calorific Value (Energy Content / Heizwert)
 
-All `kWh` and `€/kWh` calculations in `austragung.yaml` and `ha_dashboard/froeling_pellet_tankbuch.yaml` use a calorific value of:
+All `kWh` and `€/kWh` calculations in `austragung.yaml` and `packages/froeling_tankbuch.yaml` use a calorific value of:
 
 - **`4.8 kWh/kg`** (`4,800 kWh/t`) – standard average for **ENplus A1 wood pellets** (typical range: `4.6–5.0 kWh/kg`).
 
-If your pellet supplier specifies a different energy content (e.g. `4.9 kWh/kg`), simply adjust the factor `4.8` in `austragung.yaml` (`Pelletverbrauch Gesamt (kWh)`) and `ha_dashboard/froeling_pellet_tankbuch.yaml` (`ct_kwh`).
+If your pellet supplier specifies a different energy content (e.g. `4.9 kWh/kg`), simply adjust the factor `4.8` in `austragung.yaml` (`Pelletverbrauch Gesamt (kWh)`) and `packages/froeling_tankbuch.yaml` (`ct_kwh` & `4800.0`).
 
 ### 3D Printed Case
 
@@ -168,8 +174,8 @@ I've designed a housing for a Wemos ESP32 & RS232 Adapter. The front section is 
 
 | Version | Date | Area | Changes |
 |---|---|---|---|
-| **v2.0.1** | 2026-11-28 | Dashboard Views (#58) | Added `ha_dashboard/view_tankbuch.yaml` & `ha_dashboard/view_wartung.yaml` (Sections views matching `docs/` screenshots, standard `froeling.yaml` entity IDs, graceful fallback if `drucksensor.yaml` is unused) |
-| **v2.0.1** | 2026-11-28 | HA Packages | Updated default entity ID in `ha_dashboard/froeling_pellet_tankbuch.yaml` reset automation to `sensor.froeling_pelletverbrauch_resetierbar_gesamt` |
+| **v2.0.2** | 2026-11-29 | Packages & Push-Center | Moved HA packages cleanly into `packages/` (`froeling_tankbuch.yaml`, `froeling_wartungsbuch.yaml`, `froeling_push.yaml`), completed Push-Center with free 3-device UI selection & 5 Fröling automations, synced all `README.md` paths & `view_dashboard_*.yaml` views |
+| **v2.0.1** | 2026-11-28 | Dashboard Views (#58) | Added `ha_dashboard/view_dashboard_tankbuch.yaml` & `ha_dashboard/view_dashboard_wartung.yaml` (Sections views matching `docs/` screenshots, standard `froeling.yaml` entity IDs) |
 | **v2.0** | 2026-11-27 | ESPHome Core | ESPHome `2026.10+` / `2026.11` compatibility: replaced `command_throttle` with `turnaround_time: 50ms`, added `refresh: 1d` and parameterized `packages` syntax in `froeling.yaml` |
 | **v2.0** | 2026-11-27 | Heating Circuits | Added generic `heizkreise.yaml` for **HK1–HK18** via `vars: { hk: 1..18 }` incl. operating mode `select` (FRA alias mapping `6`/`11`/`12`) and overheat protection register mapping; updated legacy `heizkreis01.yaml` & `heizkreis02.yaml` |
 | **v2.0** | 2026-11-27 | Boiler & SP Dual | Expanded `kessel.yaml` (board temp, calculated setpoint, control output, burner starts, pellet/heating/part-load/wood hours, current & max state runtime, `Automatisch Zünden` switch, log-wood pellet delay, boiler demand, fault & status group); verified Saugzug (`13`) vs. Sekundärluft (`12`) live on hardware |
@@ -177,9 +183,12 @@ I've designed a housing for a Wemos ESP32 & RS232 Adapter. The front section is 
 | **v2.0** | 2026-11-27 | Pellet Feeding | Expanded `austragung.yaml` (resettable total `kg`, total energy `kWh` at `4.8 kWh/kg` for HA Energy Dashboard under Gas, disable automatic feeding switch, minimum stock threshold) |
 | **v2.0** | 2026-11-27 | Module Fixes | Fixed `S_WORD` signed temperatures, removed wrong `0.5` step on integer (`DEZ = 0`) temperature registers, fixed `solarthermie.yaml` unit (`l/h` → `L/h`) + total kWh sensor, added `Boiler 1 Temperatur Solarreferenz` (`boiler_01.yaml`), added `state_class` across sensors |
 | **v2.0** | 2026-11-27 | Pressure Sensor | Added optional `drucksensor.yaml` (ADC heating pressure sensor with configurable `drucksensor_pin` and board-specific ADC1 pin notes) |
-| **v2.0** | 2026-11-27 | HA Logbooks | Added `ha_dashboard/froeling_pellet_tankbuch.yaml` (Pellet Refill Logbook + Energy Dashboard `€/kWh` price sensor) and `ha_dashboard/froeling_wartungsbuch.yaml` (Maintenance & Cleaning Logbook) with screenshots and setup guide |
+| **v2.0** | 2026-11-27 | HA Logbooks | Added Pellet Refill Logbook (incl. Energy Dashboard `€/kWh` price sensor) and Maintenance & Cleaning Logbook with screenshots and setup guide |
 | **v1.0** | Initial | Initial Release | Modular ESPHome Modbus RTU (COM2) config for Fröling Lambdatronic 3200, SVG Floorplan dashboard (`ha_dashboard.yaml`), and 3D-printed Wemos + MAX3232 magnetic case |
 
 ### Contribution
 
 Wrong/Missing data? Feel free to create an issue, join a discussion, or fork this repository and create a pull request with your fix.
+
+
+
