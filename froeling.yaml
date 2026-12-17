@@ -1,5 +1,5 @@
 # ESPHome-Froeling-Lambdatronic_3200
-# Version: 2.0 | Stand: 27.11.2026 | Getestet mit ESPHome 2026.11.1 (min. 2026.10.0)
+# Version: 2.0.3 | Stand: 17.12.2026 | Getestet mit ESPHome 2026.11.1 (min. 2026.10.0)
 
 esphome:
   name: froeling # If you're intending to use the Dashboard provided in this Repo - DO NOT CHANGE THE NAME -> readme.md
@@ -44,7 +44,8 @@ uart:
 modbus:
   id: modbus1
   uart_id: uartfroeling
-  turnaround_time: 50ms # Ersetzt command_throttle ab ESPHome 2026.10.0
+  send_wait_time: 250ms
+  turnaround_time: 150ms # Konservative Pause zwischen Frames (ersetzt command_throttle ab ESPHome 2026.10.0)
 
 modbus_controller:
   - id: froeling
@@ -52,6 +53,8 @@ modbus_controller:
     modbus_id: modbus1
     setup_priority: -10
     update_interval: "60s"
+    max_cmd_retries: 3
+    offline_skip_updates: 2
 
 switch:
   - platform: restart
