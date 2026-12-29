@@ -9,6 +9,7 @@ esphome:
 
 sensor:
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Vorlauf-Isttemperatur"
     id: ${name}_HK${hk}_Vorlauf_Isttemperatur
@@ -22,6 +23,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Vorlauf-Solltemperatur"
     id: ${name}_HK${hk}_Vorlauf_Solltemperatur
@@ -36,6 +38,7 @@ sensor:
 
 binary_sensor:
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Pumpe AN AUS"
     id: ${name}_HK${hk}_Pumpe_AN_AUS
@@ -44,6 +47,7 @@ binary_sensor:
 
 number:
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Gewünschte Vorlauf-temperatur bei +10°C Außentemperatur"
     id: ${name}_HK${hk}_Vorlauf_Temperatur_10C_Aussentemperatur
@@ -55,6 +59,7 @@ number:
     max_value: 110
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Gewünschte Vorlauf-temperatur bei -10°C Außentemperatur"
     id: ${name}_HK${hk}_Vorlauf_Temperatur_minus_10C_Aussentemperatur
@@ -66,6 +71,7 @@ number:
     max_value: 110
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Absenkung der Vorlauftemperatur im Absenkbetrieb"
     id: ${name}_HK${hk}_Absenkung_der_Vorlauftemperatur_im_Absenkbetrieb
@@ -77,6 +83,7 @@ number:
     max_value: 70
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Außentemperatur, unter der die Heizkreispumpe im Heizbetrieb einschaltet"
     id: ${name}_HK${hk}_Aussentemperatur_unter_der_die_Heizkreispumpe_im_Heizbetrieb_einschaltet
@@ -88,6 +95,7 @@ number:
     max_value: 50
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Außentemperatur, unter der die Heizkreispumpe im Absenkbetrieb einschaltet"
     id: ${name}_HK${hk}_Aussentemperatur_unter_der_die_Heizkreispumpe_im_Absenkbetrieb_einschaltet
@@ -99,6 +107,7 @@ number:
     max_value: 50
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Frostschutztemperatur"
     id: ${name}_HK${hk}_Frostschutztemperatur
@@ -110,6 +119,7 @@ number:
     max_value: 20
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Heizkreispumpe ausschalten wenn Vorlauf Soll kleiner ist als"
     id: ${name}_HK${hk}_Heizkreispumpe_ausschalten_wenn_Vorlauf_Soll_kleiner_ist_als
@@ -121,6 +131,7 @@ number:
     max_value: 30
 
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Temp. am Puffer oben ab der der Überhitzungsschutz aktiv wird"
     id: ${name}_HK${hk}_Temp_am_Puffer_oben_ab_der_der_Ueberhitzungsschutz_aktiv_wird
@@ -132,6 +143,7 @@ number:
 
 select:
   - platform: modbus_controller
+    device_id: dev_hk${hk}
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} HK${hk} - Betriebsart"
     id: ${name}_HK${hk}_Betriebsart

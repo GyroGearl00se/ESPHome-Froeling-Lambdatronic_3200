@@ -1,5 +1,6 @@
 sensor:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Kesseltemperatur"
     id: ${name}_Kesseltemperatur
@@ -13,6 +14,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Abgastemperatur"
     id: ${name}_Abgastemperatur
@@ -24,6 +26,7 @@ sensor:
     value_type: S_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Boardtemperatur"
     id: ${name}_Boardtemperatur
@@ -37,6 +40,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Errechnete Kesselsolltemperatur"
     id: ${name}_Errechnete_Kesselsolltemperatur
@@ -50,6 +54,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Kesselstellgröße"
     id: ${name}_Kesselstellgroesse
@@ -60,6 +65,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Verbleibende Heizstunden bis zur Asche entleeren Warnung"
     id: ${name}_Verbleibende_Heizstunden_bis_zur_Asche_entleeren_Warnung
@@ -70,6 +76,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Saugzug - Ansteuerung"
     id: ${name}_Saugzug_Ansteuerung
@@ -80,6 +87,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Saugzugdrehzahl"
     id: ${name}_Saugzugdrehzahl
@@ -90,6 +98,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Sauerstoffregler"
     id: ${name}_Sauerstoffregler
@@ -100,6 +109,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Restsauerstoffgehalt"
     id: ${name}_Restsauerstoffgehalt
@@ -113,6 +123,7 @@ sensor:
       - multiply: 0.1
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Rücklauffühler"
     id: ${name}_Ruecklauffuehler
@@ -126,6 +137,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Primärluft"
     id: ${name}_Primaerluft
@@ -136,6 +148,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Sekundärluft"
     id: ${name}_Sekundaerluft
@@ -146,6 +159,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Betriebsstunden"
     id: ${name}_Betriebsstunden
@@ -156,6 +170,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Anzahl der Brennerstarts"
     id: ${name}_Anzahl_der_Brennerstarts
@@ -165,6 +180,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Stunden seit letzter Wartung"
     id: ${name}_Stunden_seit_letzter_Wartung
@@ -175,6 +191,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Betriebsstunden in der Feuererhaltung"
     id: ${name}_Betriebsstunden_in_der_Feuererhaltung
@@ -185,6 +202,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Stunden im Pelletsbetrieb"
     id: ${name}_Stunden_im_Pelletsbetrieb
@@ -195,6 +213,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Stunden im Heizen"
     id: ${name}_Stunden_im_Heizen
@@ -205,6 +224,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Stunden in Teillastbetrieb"
     id: ${name}_Stunden_in_Teillastbetrieb
@@ -215,6 +235,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Stunden im Scheitholzbetrieb"
     id: ${name}_Stunden_im_Scheitholzbetrieb
@@ -225,6 +246,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Zustandslaufzeit aktuell"
     id: ${name}_Zustandslaufzeit_aktuell
@@ -236,6 +258,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Zustandslaufzeit maximal"
     id: ${name}_Zustandslaufzeit_maximal
@@ -248,6 +271,7 @@ sensor:
 
 switch:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Automatisch Zünden"
     id: ${name}_Automatisch_Zuenden
@@ -256,6 +280,7 @@ switch:
 
 number:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Nach Scheitholzbetrieb Pufferladung mit Pellets verzögern"
     id: ${name}_Pufferladung_Pellets_verzoegern
@@ -269,6 +294,7 @@ number:
 
 binary_sensor:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Kesselanforderung"
     id: ${name}_Kesselanforderung
@@ -277,6 +303,7 @@ binary_sensor:
     bitmask: 1
 
   - platform: template
+    device_id: dev_kessel
     name: "${name} Kesselzustand Heizen"
     id: ${name}_Kesselzustand_Heizen
     lambda: |-
@@ -284,6 +311,7 @@ binary_sensor:
       return (s == "Heizen" || s == "SH Heizen" || s == "Saugen / Heizen" || s == "Heizen - Reinigen");
 
   - platform: template
+    device_id: dev_kessel
     name: "${name} Kessel Störung"
     id: ${name}_Kesselzustand_Stoerung
     device_class: "problem"
@@ -295,6 +323,7 @@ binary_sensor:
 
 text_sensor:
   - platform: template
+    device_id: dev_kessel
     name: "${name} Kessel Statusgruppe"
     id: ${name}_Kessel_Statusgruppe
     update_interval: 30s

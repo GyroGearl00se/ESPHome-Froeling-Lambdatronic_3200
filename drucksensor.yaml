@@ -15,6 +15,7 @@
 
 sensor:
   - platform: adc
+    device_id: dev_kessel
     pin: ${ drucksensor_pin | default('GPIO17') }
     id: ${name}_heizungsdruck
     name: "${name} Heizungsdruck"

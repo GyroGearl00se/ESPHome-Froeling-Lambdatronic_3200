@@ -1,5 +1,6 @@
 sensor:
   - platform: modbus_controller
+    device_id: dev_zirk
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Ruecklauftemperatur an der Zirkulations Leitung"
     id: ${name}_Ruecklauftemperatur_an_der_Zirkulations_Leitung
@@ -13,6 +14,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_zirk
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Strömungsschalter an der Brauchwasser Leitung"
     id: ${name}_Stoemungsschalter_an_der_Brauchwasser_Leitung
@@ -21,6 +23,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_zirk
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Drehzahl der Zirkulations Pumpe"
     id: ${name}_Drehzahl_der_Zirkulations_Pumpe
@@ -32,6 +35,7 @@ sensor:
 
 binary_sensor:
   - platform: template
+    device_id: dev_zirk
     name: "${name} Zirkulationspumpe AN AUS"
     id: ${name}_Zirkulations_Pumpe_AN_AUS
     lambda: |-

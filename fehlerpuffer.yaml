@@ -3,6 +3,7 @@
 
 binary_sensor:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Türkontaktschalter"
     id: ${name}_Tuerkontaktschalter
@@ -11,6 +12,7 @@ binary_sensor:
     device_class: "door"
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} STB Eingang"
     id: ${name}_STB_Eingang
@@ -18,6 +20,7 @@ binary_sensor:
     address: 1 # Register 10002
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} NOT-AUS Eingang"
     id: ${name}_NOT_AUS_Eingang
@@ -25,6 +28,7 @@ binary_sensor:
     address: 2 # Register 10003
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Kesselfreigabe"
     id: ${name}_Kesselfreigabe
@@ -32,6 +36,7 @@ binary_sensor:
     address: 3 # Register 10004
 
   - platform: template
+    device_id: dev_kessel
     name: "${name} Fehler aktiv"
     id: ${name}_Fehler_aktiv
     device_class: "problem"
@@ -41,6 +46,7 @@ binary_sensor:
 
 text_sensor:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Aktuelle Fehler"
     id: ${name}_Aktuelle_Fehler

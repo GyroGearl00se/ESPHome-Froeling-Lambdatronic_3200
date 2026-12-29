@@ -1,8 +1,37 @@
 # ESPHome-Froeling-Lambdatronic_3200
-# Version: 2.0.3 | Stand: 17.12.2026 | Getestet mit ESPHome 2026.11.1 (min. 2026.10.0)
+# Version: 3.0.0 | Stand: 30.12.2026 | Getestet mit ESPHome 2026.12.3
 
 esphome:
   name: froeling # If you're intending to use the Dashboard provided in this Repo - DO NOT CHANGE THE NAME -> readme.md
+  devices:
+    - id: dev_kessel
+      name: "Fröling Kessel"
+      relation: via
+    - id: dev_austragung
+      name: "Fröling Pelletlager"
+      relation: via
+    - id: dev_puffer_01
+      name: "Fröling Puffer 01"
+      relation: via
+    - id: dev_boiler_01
+      name: "Fröling Boiler 01"
+      relation: via
+    - id: dev_solar
+      name: "Fröling Solarthermie"
+      relation: via
+    - id: dev_zirk
+      name: "Fröling Zirkulation"
+      relation: via
+    - id: dev_hk1
+      name: "Fröling Heizkreis 1"
+      relation: via
+    - id: dev_hk2
+      name: "Fröling Heizkreis 2"
+      relation: via
+    # Für weitere Heizkreise (HK3..HK18) einfach ergänzen:
+    # - id: dev_hk3
+    #   name: "Fröling Heizkreis 3"
+    #   relation: via
 
 esp32:
   board: wemos_d1_mini32
@@ -44,8 +73,8 @@ uart:
 modbus:
   id: modbus1
   uart_id: uartfroeling
-  send_wait_time: 250ms
-  turnaround_time: 150ms # Konservative Pause zwischen Frames (ersetzt command_throttle ab ESPHome 2026.10.0)
+  send_wait_time: 1000ms
+  turnaround_time: 150ms # Pause zwischen Frames (ersetzt command_throttle ab ESPHome 2026.10.0)
 
 modbus_controller:
   - id: froeling
@@ -53,8 +82,8 @@ modbus_controller:
     modbus_id: modbus1
     setup_priority: -10
     update_interval: "60s"
-    max_cmd_retries: 3
-    offline_skip_updates: 2
+    max_cmd_retries: 5
+    offline_skip_updates: 0
 
 switch:
   - platform: restart
@@ -89,6 +118,7 @@ packages:
 
 sensor:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Aussentemperatur"
     id: ${name}_Aussentemperatur
@@ -103,6 +133,7 @@ sensor:
 
 number:
   - platform: modbus_controller
+    device_id: dev_zirk
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Bei welcher RL Temperatur an der Zirkulationsleitung soll die Pumpe ausschalten"
     id: ${name}_Bei_welcher_RL_Temperatur_an_der_Zirkulationsleitung_soll_die_Pumpe_ausschalten
@@ -114,6 +145,7 @@ number:
     max_value: 120
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Kessel-Solltemperatur"
     id: ${name}_Kessel_Solltemperatur
@@ -126,6 +158,7 @@ number:
 
 text_sensor:
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Anlagenzustand"
     id: ${name}_Anlagenzustand
@@ -148,6 +181,7 @@ text_sensor:
       }
 
   - platform: modbus_controller
+    device_id: dev_kessel
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Kesselzustand"
     id: ${name}_Kesselzustand

@@ -1,5 +1,6 @@
 sensor:
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - Kollektor Rücklauftemperatur"
     id: ${name}_kollektor_rueklauftemperatur
@@ -13,6 +14,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - Kollektor Vorlauftemperatur"
     id: ${name}_kollektor_vorlauftemperatur
@@ -26,6 +28,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - Kollektortemperatur"
     id: ${name}_kollektortemperatur
@@ -39,6 +42,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Aktuelle Leistung Solar WMZ"
     id: ${name}_solar_wmz
@@ -53,6 +57,7 @@ sensor:
       - multiply: 0.01
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Ansteuerung Kollektorpumpe"
     id: ${name}_kollektor_pumpe
@@ -63,6 +68,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Laufzeit Kollektorpumpe"
     id: ${name}_kollektor_pumpe_laufzeit
@@ -73,6 +79,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Aktuelle Ansteuerung der Kollektor - Boiler Pumpe"
     id: ${name}_kollektor_boiler_pumpe
@@ -83,6 +90,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - DFL Sensor [l_h]"
     id: ${name}_solar_durchfluss_liter
@@ -94,6 +102,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - Tagesertrag"
     id: ${name}_solarkollektor_ertrag
@@ -105,6 +114,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - Gesamtertrag MWh"
     id: ${name}_gesamtertrag_mwh
@@ -116,6 +126,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - Gesamtertrag kWh"
     id: ${name}_gesamtertrag_kwh
@@ -127,6 +138,7 @@ sensor:
     value_type: U_WORD
 
   - platform: template
+    device_id: dev_solar
     name: "${name} Solar - Gesamtertrag Gesamt"
     id: ${name}_solar_gesamtertrag_gesamt
     unit_of_measurement: "kWh"
@@ -141,6 +153,7 @@ sensor:
       return mwh * 1000.0f + kwh;
 
   - platform: modbus_controller
+    device_id: dev_solar
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Solar - Ventil für Umschaltung Puffer oben und unten"
     id: ${name}_kollektor_umschaltventil
@@ -152,6 +165,7 @@ sensor:
 
 binary_sensor:
   - platform: template
+    device_id: dev_solar
     name: "${name} Kollektorpumpe AN AUS"
     id: ${name}_kollektorpumpe_an_aus
     lambda: |-

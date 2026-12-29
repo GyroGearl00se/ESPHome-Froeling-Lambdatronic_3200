@@ -1,5 +1,6 @@
 sensor:
   - platform: modbus_controller
+    device_id: dev_boiler_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Boiler 1 Temperatur oben"
     id: ${name}_Boiler_1_Temperatur_oben
@@ -13,6 +14,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_boiler_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Boiler 1 Temperatur Solarreferenz"
     id: ${name}_Boiler_1_Temperatur_Solarreferenz
@@ -26,6 +28,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_boiler_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Boiler 1 Pumpe Ansteuerung"
     id: ${name}_Boiler_1_Pumpe_Ansteuerung
@@ -37,6 +40,7 @@ sensor:
 
 number:
   - platform: modbus_controller
+    device_id: dev_boiler_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Boiler 1 Gewünschte Boilertemperatur"
     id: ${name}_Boiler_1_Gewuenschte_Boilertemperatur
@@ -48,6 +52,7 @@ number:
     max_value: 100
 
   - platform: modbus_controller
+    device_id: dev_boiler_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Boiler 1 Nachladen, wenn Boilertemperatur unter"
     id: ${name}_Boiler_1_Nachladen_wenn_Boilertemperatur_unter
@@ -60,6 +65,7 @@ number:
 
 binary_sensor:
   - platform: template
+    device_id: dev_boiler_01
     name: "${name} Boiler 1 Pumpe Ansteuerung AN AUS"
     id: ${name}_Boiler_1_Pumpe_Ansteuerung_AN_AUS
     lambda: |-

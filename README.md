@@ -41,9 +41,11 @@ Connect an RS232 (DB9) cable between the "MAX3232 DB9 RS232 TTL converter" and y
 - `Settings > General Settings > MODBUS Settings > use Modbus Protokoll 2014 -> yes`
 - `Settings > General Settings > MODBUS Settings > Use COM2 as MODBUS Interface -> yes`
 
-### ESPHome
+### ESPHome (v3.0 – Sub-Devices)
 
-> **Minimum ESPHome version:** `2026.10.0` (tested with `2026.11.1`, uses `turnaround_time` and parameterized `packages` with `vars`).
+> **Minimum ESPHome version:** `2026.10.0` (tested with `2026.12.3`, uses `turnaround_time`, parameterized `packages` with `vars`, and ESPHome Sub-Devices with `relation: via`).
+>
+> **Update-Hinweis von v2.x auf v3.0:** Alle Sensor-`id`s und `name`s bleiben unverändert – beim normalen OTA-Update bleiben bestehende `entity_id`s, Dashboards und Langzeitstatistiken erhalten (die ESPHome-Integration in HA dabei **nicht** löschen, vorher kurz HA-Backup machen). Wer auf dem alten Stand ohne Sub-Devices bleiben möchte, kann in `froeling.yaml` einfach `ref: v2.0-stable` eintragen.
 
 The configuration is modularized into individual remote package YAML files so you only include the components installed on your heating system.  
 Just flash `froeling.yaml` to your ESP32 (edit `api`, `ota`, `wifi`, and remove/comment out unused files).
@@ -204,6 +206,7 @@ I've designed a housing for a Wemos ESP32 & RS232 Adapter. The front section is 
 
 | Version | Date | Area | Changes |
 |---|---|---|---|
+| **v3.0.0** | 2026-12-30 | Sub-Devices & Packages | Added ESPHome Sub-Devices (`devices:` with `relation: via` + `device_id:`) across all modules without changing sensor IDs/names; adjusted Modbus timing (`send_wait_time: 1000ms`, `max_cmd_retries: 5`, `offline_skip_updates: 0`); added optional `Rechnungsnummer` + update button & stock-level line in Tankbuch; removed `tap_action: false` on SVG cards; fixed false recovery push on reconnect (`from: "on"`); added optional HA packages `froeling_puffer_zyklen.yaml`, `froeling_pellet_marktpreis.yaml`, `froeling_witterung.yaml` with auto-hiding conditional dashboard cards |
 | **v2.0.2** | 2026-11-29 | Packages & Push-Center | Moved HA packages cleanly into `packages/` (`froeling_tankbuch.yaml`, `froeling_wartungsbuch.yaml`, `froeling_push.yaml`), completed Push-Center with free 3-device UI selection & 5 Fröling automations, synced all `README.md` paths & `view_dashboard_*.yaml` views |
 | **v2.0.1** | 2026-11-28 | Dashboard Views (#58) | Added `ha_dashboard/view_dashboard_tankbuch.yaml` & `ha_dashboard/view_dashboard_wartung.yaml` (Sections views matching `docs/` screenshots, standard `froeling.yaml` entity IDs) |
 | **v2.0** | 2026-11-27 | ESPHome Core | ESPHome `2026.10+` / `2026.11` compatibility: replaced `command_throttle` with `turnaround_time: 50ms`, added `refresh: 1d` and parameterized `packages` syntax in `froeling.yaml` |

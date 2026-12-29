@@ -1,5 +1,6 @@
 sensor:
   - platform: modbus_controller
+    device_id: dev_puffer_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Puffer 1 Temperatur oben"
     id: ${name}_Puffer_1_Temperatur_oben
@@ -13,6 +14,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_puffer_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Puffer 1 Temperatur mitte"
     id: ${name}_Puffer_1_Temperatur_mitte
@@ -26,6 +28,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_puffer_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Puffer 1 Temperatur unten"
     id: ${name}_Puffer_1_Temperatur_unten
@@ -39,6 +42,7 @@ sensor:
       - multiply: 0.5
 
   - platform: modbus_controller
+    device_id: dev_puffer_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Puffer 1 Ladezustand"
     id: ${name}_Puffer_1_Ladezustand
@@ -49,6 +53,7 @@ sensor:
     value_type: U_WORD
 
   - platform: template
+    device_id: dev_puffer_01
     name: "${name} Puffer 1 Ladezustand berechnet"
     id: ${name}_Puffer_1_Ladezustand_berechnet
     unit_of_measurement: "%"
@@ -83,6 +88,7 @@ sensor:
       return roundf(pct);
 
   - platform: modbus_controller
+    device_id: dev_puffer_01
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Puffer 1 Pufferpumpen Ansteuerung"
     id: ${name}_Puffer_1_Pufferpumpen_Ansteuerung
@@ -94,6 +100,7 @@ sensor:
 
 binary_sensor:
   - platform: template
+    device_id: dev_puffer_01
     name: "${name} Puffer 1 Pufferpumpen Ansteuerung AN AUS"
     id: ${name}_Puffer_1_Pufferpumpen_Ansteuerung_AN_AUS
     lambda: |-

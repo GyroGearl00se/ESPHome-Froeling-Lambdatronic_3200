@@ -38,7 +38,6 @@ views:
             - entities:
                 - sensor.froeling_pelletlager_restbestand
                 - sensor.froeling_resetierbarer_t_zaehler
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -52,7 +51,6 @@ views:
                 - sensor.froeling_aussentemperatur
                 - sensor.froeling_hk1_vorlauf_isttemperatur
                 - sensor.froeling_ruecklauftemperatur_an_der_zirkulations_leitung
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -65,7 +63,6 @@ views:
                 - sensor.froeling_fuellstand_im_pelletsbehaelter
                 - sensor.froeling_puffer_1_ladezustand
                 - sensor.froeling_drehzahl_der_zirkulations_pumpe
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -73,7 +70,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
             - entities:
                 - sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -81,7 +77,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "h"}
             - entities:
                 - sensor.froeling_kesselzustand
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -96,7 +91,6 @@ views:
                 - binary_sensor.froeling_puffer_1_pufferpumpen_ansteuerung_an_aus
                 - binary_sensor.froeling_zirkulationspumpe_an_aus
                 - binary_sensor.froeling_hk1_pumpe_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -124,7 +118,6 @@ views:
             - entities:
                 - sensor.froeling_abgastemperatur
                 - sensor.froeling_kesseltemperatur
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -135,7 +128,6 @@ views:
                 - sensor.froeling_puffer_1_pufferpumpen_ansteuerung
                 - sensor.froeling_saugzug_ansteuerung
                 - sensor.froeling_fuellstand_im_pelletsbehaelter
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -143,7 +135,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
             - entities:
                 - sensor.froeling_verbleibende_heizstunden_bis_zur_asche_entleeren_warnung
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -151,7 +142,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "h"}
             - entities:
                 - sensor.froeling_kesselzustand
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -164,7 +154,6 @@ views:
                     }
             - entities:
                 - binary_sensor.froeling_puffer_1_pufferpumpen_ansteuerung_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -337,7 +326,6 @@ views:
             - entities:
                 - sensor.froeling_aussentemperatur
                 - sensor.froeling_hk1_vorlauf_isttemperatur
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -345,7 +333,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
             - entities:
                 - binary_sensor.froeling_hk1_pumpe_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -495,7 +482,6 @@ views:
             - entities:
                 - sensor.froeling_aussentemperatur
                 - sensor.froeling_hk2_vorlauf_isttemperatur
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -503,7 +489,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
             - entities:
                 - binary_sensor.froeling_hk2_pumpe_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -652,7 +637,6 @@ views:
           rules:
             - entities:
                 - sensor.froeling_boiler_1_temperatur_oben
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -660,7 +644,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
             - entities:
                 - sensor.froeling_boiler_1_pumpe_ansteuerung
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -668,7 +651,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
             - entities:
                 - binary_sensor.froeling_boiler_1_pumpe_ansteuerung_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -717,7 +699,6 @@ views:
                 - sensor.froeling_kesseltemperatur
                 - sensor.froeling_puffer_1_temperatur_oben
                 - sensor.froeling_puffer_1_temperatur_unten
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -726,7 +707,6 @@ views:
             - entities:
                 - sensor.froeling_puffer_1_ladezustand
                 - sensor.froeling_puffer_1_pufferpumpen_ansteuerung
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -734,7 +714,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
             - entities:
                 - binary_sensor.froeling_puffer_1_pufferpumpen_ansteuerung_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -742,7 +721,6 @@ views:
                   class: '${(entity.state == "on") ? "fill-green" : "fill-grey"}'
             - entities:
                 - sensor.froeling_kesselzustand
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -787,7 +765,6 @@ views:
           rules:
             - entities:
                 - sensor.froeling_ruecklauftemperatur_an_der_zirkulations_leitung
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -795,7 +772,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
             - entities:
                 - sensor.froeling_drehzahl_der_zirkulations_pumpe
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -803,7 +779,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
             - entities:
                 - binary_sensor.froeling_zirkulationspumpe_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -850,7 +825,6 @@ views:
                 - sensor.froeling_solar_kollektortemperatur
                 - sensor.froeling_solar_kollektor_vorlauftemperatur
                 - sensor.froeling_solar_kollektor_rucklauftemperatur
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -858,7 +832,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Number(entity.state).toFixed(1) + "°C"}
             - entities:
                 - sensor.froeling_ansteuerung_kollektorpumpe
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.text_set
@@ -866,7 +839,6 @@ views:
                   ${isNaN(Number(entity.state)) ? "-" : Math.round(Number(entity.state)) + "%"}
             - entities:
                 - binary_sensor.froeling_kollektorpumpe_an_aus
-              tap_action: false
               state_action:
                 action: call-service
                 service: floorplan.class_set
@@ -920,7 +892,6 @@ views:
                 - entities:
                     - sensor.froeling_pelletlager_restbestand
                     - sensor.froeling_resetierbarer_t_zaehler
-                  tap_action: false
                   state_action:
                     action: call-service
                     service: floorplan.text_set
@@ -929,7 +900,6 @@ views:
                       Number(entity.state).toFixed(2) + "t"}
                 - entities:
                     - sensor.froeling_fuellstand_im_pelletsbehaelter
-                  tap_action: false
                   state_action:
                     action: call-service
                     service: floorplan.text_set
@@ -1181,76 +1151,6 @@ views:
             grid_options:
               columns: 6
 
-          - type: custom:apexcharts-card
-            grid_options:
-              columns: full
-            header:
-              show: true
-              title: Preisentwicklung & Tankmengen
-              show_states: false
-            graph_span: 3y
-            span:
-              end: day
-            apex_config:
-              chart:
-                height: 220
-                toolbar:
-                  show: true
-                  tools:
-                    download: false
-                    selection: false
-                    zoom: true
-                    zoomin: true
-                    zoomout: true
-                    pan: true
-                    reset: true
-              grid:
-                borderColor: rgba(255,255,255,0.08)
-                strokeDashArray: 4
-              legend:
-                show: true
-                position: top
-              markers:
-                size: 5
-              tooltip:
-                x:
-                  format: dd.MM.yyyy
-            yaxis:
-              - id: preis
-                min: 0
-                decimals: 0
-                apex_config:
-                  title:
-                    text: €/t
-              - id: menge
-                opposite: true
-                min: 0
-                decimals: 0
-                apex_config:
-                  title:
-                    text: kg
-            series:
-              - entity: sensor.froling_pellet_tankbuch
-                name: Menge (kg)
-                type: column
-                yaxis_id: menge
-                color: '#f59e0b'
-                opacity: 0.45
-                data_generator: |
-                  const list = (entity.attributes.eintraege || []).slice()
-                    .sort((a, b) => a.datum.localeCompare(b.datum));
-                  return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.kg)]);
-              - entity: sensor.froling_pellet_tankbuch
-                name: Preis (€/t)
-                type: line
-                yaxis_id: preis
-                color: '#38bdf8'
-                stroke_width: 3
-                data_generator: |
-                  const list = (entity.attributes.eintraege || []).slice()
-                    .sort((a, b) => a.datum.localeCompare(b.datum));
-                  return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.eur_pro_t)]);
-
           - type: entities
             title: Neue Betankung eintragen
             show_header_toggle: false
@@ -1265,6 +1165,8 @@ views:
                 name: Gesamtpreis (€)
               - entity: input_text.froeling_betankung_lieferant
                 name: Lieferant / Notiz
+              - entity: input_text.froeling_betankung_rechnungsnr
+                name: Rechnungsnummer (optional)
 
           - type: custom:mushroom-template-card
             grid_options:
@@ -1299,8 +1201,8 @@ views:
             grid_options:
               columns: 6
             tap_action:
-              action: call-service
-              service: script.froeling_pellet_betankung_speichern
+              action: perform-action
+              perform_action: script.froeling_pellet_betankung_speichern
 
           - type: custom:mushroom-template-card
             primary: Rückgängig
@@ -1310,10 +1212,21 @@ views:
             grid_options:
               columns: 6
             tap_action:
-              action: call-service
-              service: script.froeling_pellet_letzte_betankung_loeschen
+              action: perform-action
+              perform_action: script.froeling_pellet_letzte_betankung_loeschen
               confirmation:
                 text: Letzte eingetragene Betankung wirklich entfernen?
+
+          - type: custom:mushroom-template-card
+            primary: Rechnungs-Nr. nachtragen
+            secondary: Datum + Rechnungs-Nr. oben wählen → aktualisiert bestehenden Eintrag
+            icon: mdi:receipt-text-edit-outline
+            icon_color: blue
+            grid_options:
+              columns: full
+            tap_action:
+              action: perform-action
+              perform_action: script.froeling_pellet_rechnungsnr_nachtragen
 
           - type: markdown
             title: Tankbuch-Historie
@@ -1323,18 +1236,22 @@ views:
               style:
                 ha-markdown$: |
                   table {
-                    width: 100%;
+                    display: block;
+                    overflow-x: auto;
+                    max-width: 100%;
+                    white-space: nowrap;
+                    -webkit-overflow-scrolling: touch;
                     border-collapse: collapse;
                     font-size: 0.86em;
                   }
                   th {
-                    padding: 6px 4px;
+                    padding: 6px 6px;
                     border-bottom: 2px solid var(--divider-color);
                     color: var(--secondary-text-color);
                     font-weight: 600;
                   }
                   td {
-                    padding: 6px 4px;
+                    padding: 6px 6px;
                     border-bottom: 1px solid var(--divider-color);
                   }
                   tbody tr:nth-child(even) {
@@ -1348,16 +1265,157 @@ views:
               {% set sum_kg = eintraege | sum(attribute='kg') | float(0) %}
               {% set sum_eur = eintraege | sum(attribute='preis') | float(0) %}
               {% set avg_t = (sum_eur / (sum_kg / 1000.0)) if sum_kg > 0 else 0 %}
-              | Datum | Menge | Preis | €/t | Trend | Lieferant |
-              | :--- | ---: | ---: | ---: | :---: | :--- |
+              | Datum | Menge | Preis | €/t | Trend | Lieferant | Rechnungs-Nr. |
+              | :--- | ---: | ---: | ---: | :---: | :--- | :--- |
               {% for e in eintraege -%}
               {% set badge = '🟢' if e.eur_pro_t <= avg_t else '🔴' -%}
-              | **{{ e.datum[8:10] }}.{{ e.datum[5:7] }}.{{ e.datum[2:4] }}** | {{ "{:,.0f}".format(e.kg).replace(",", ".") }} kg | {{ "{:,.0f}".format(e.preis).replace(",", ".") }} € | **{{ "%.0f"|format(e.eur_pro_t) }} €** | {{ badge }} | {{ e.notiz or "–" }} |
+              | **{{ e.datum[8:10] }}.{{ e.datum[5:7] }}.{{ e.datum[2:4] }}** | {{ "{:,.0f}".format(e.kg).replace(",", ".") }} kg | {{ "{:,.0f}".format(e.preis).replace(",", ".") }} € | **{{ "%.0f"|format(e.eur_pro_t) }} €** | {{ badge }} | {{ e.get('notiz', '') or "–" }} | {{ e.get('rechnungsnr', '') or "–" }} |
               {% endfor %}
 
               ---
               **Gesamt ({{ eintraege | length }}×):** {{ "{:,.0f}".format(sum_kg).replace(",", ".") }} kg · {{ "{:,.2f}".format(sum_eur).replace(",", "X").replace(".", ",").replace("X", ".") }} € · Ø **{{ "%.2f"|format(avg_t)|replace(".", ",") }} €/t**
               {% endif %}
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:apexcharts-card
+            grid_options:
+              columns: full
+            header:
+              show: true
+              title: Preisentwicklung, Lagerbestand & Marktpreis
+              show_states: false
+            graph_span: 3y
+            span:
+              end: day
+            apex_config:
+              chart:
+                height: 360
+                toolbar:
+                  show: true
+                  tools:
+                    download: false
+                    selection: false
+                    zoom: true
+                    zoomin: true
+                    zoomout: true
+                    pan: true
+                    reset: true
+              grid:
+                borderColor: rgba(255,255,255,0.08)
+                strokeDashArray: 4
+              legend:
+                show: true
+                position: bottom
+                horizontalAlign: center
+                fontSize: 12px
+              stroke:
+                dashArray: [0, 0, 0, 5]
+              markers:
+                size: [0, 5, 0, 0]
+                hover:
+                  size: 5
+              tooltip:
+                x:
+                  format: dd.MM.yyyy
+            yaxis:
+              - id: preis
+                min: 0
+                decimals: 0
+                apex_config:
+                  title:
+                    text: €/t
+              - id: menge
+                opposite: true
+                min: 0
+                decimals: 0
+                apex_config:
+                  title:
+                    text: kg
+            series:
+              - entity: sensor.froling_pellet_tankbuch
+                name: Nachtankmenge (kg)
+                type: column
+                yaxis_id: menge
+                color: '#22c55e'
+                opacity: 0.55
+                data_generator: |
+                  const list = (entity.attributes.eintraege || []).slice()
+                    .sort((a, b) => a.datum.localeCompare(b.datum));
+                  return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.kg)]);
+              - entity: sensor.froling_pellet_tankbuch
+                name: Mein Preis (€/t)
+                type: line
+                yaxis_id: preis
+                color: '#38bdf8'
+                stroke_width: 3
+                data_generator: |
+                  const list = (entity.attributes.eintraege || []).slice()
+                    .sort((a, b) => a.datum.localeCompare(b.datum));
+                  return list.map(e => [new Date(e.datum + 'T12:00:00').getTime(), Number(e.eur_pro_t)]);
+              - entity: sensor.froeling_pelletlager_restbestand
+                name: Lagerbestand (kg)
+                type: line
+                yaxis_id: menge
+                color: '#f97316'
+                stroke_width: 2.5
+                curve: straight
+                unit: ' kg'
+                transform: 'return x * 1000;'
+                statistics:
+                  type: mean
+                  period: day
+              - entity: sensor.heizpellets24_pelletpreis_deutschland
+                name: HeizPellets24 DE (€/t)
+                type: line
+                yaxis_id: preis
+                color: '#a855f7'
+                stroke_width: 2
+                curve: straight
+                unit: ' €/t'
+                statistics:
+                  type: mean
+                  period: day
+
+          # Optionale Zusatz-Karten (erscheinen automatisch, wenn das jeweilige Package installiert ist)
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: sensor.froling_puffer_entladedauer_durchschnitt
+                state_not: unavailable
+              - condition: state
+                entity: sensor.froling_puffer_entladedauer_durchschnitt
+                state_not: unknown
+            card:
+              type: history-graph
+              title: Heiz- & Puffer-Zyklus Statistik (h)
+              hours_to_show: 168
+              entities:
+                - entity: sensor.froling_kessel_heizdauer_durchschnitt
+                  name: Ø Heizdauer
+                - entity: sensor.froling_puffer_entladedauer_durchschnitt
+                  name: Ø Puffer-Reichweite
+
+          - type: conditional
+            conditions:
+              - condition: state
+                entity: sensor.froling_verbrauch_pro_heizgradtag
+                state_not: unavailable
+              - condition: state
+                entity: sensor.froling_verbrauch_pro_heizgradtag
+                state_not: unknown
+            card:
+              type: horizontal-stack
+              cards:
+                - type: tile
+                  entity: sensor.froling_heizgradtage_monatlich
+                  name: Heizgradtage (Monat)
+                  color: blue
+                - type: tile
+                  entity: sensor.froling_verbrauch_pro_heizgradtag
+                  name: Verbrauch / HGT
+                  color: orange
 
   # 10. Wartung, Reinigungsbuch & Push-Center
   - type: sections

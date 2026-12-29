@@ -1,5 +1,6 @@
 sensor:
   - platform: modbus_controller
+    device_id: dev_austragung
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Fuellstand im Pelletsbehaelter"
     id: ${name}_Fuellstand_im_Pelletsbehaelter
@@ -14,6 +15,7 @@ sensor:
       - round: 1
 
   - platform: modbus_controller
+    device_id: dev_austragung
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Resetierbarer kg-Zaehler"
     id: ${name}_Resetierbarer_kg_Zaehler
@@ -25,6 +27,7 @@ sensor:
     value_type: U_WORD
 
   - platform: modbus_controller
+    device_id: dev_austragung
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Resetierbarer t-Zaehler"
     id: ${name}_Resetierbarer_t_Zaehler
@@ -36,6 +39,7 @@ sensor:
     value_type: U_WORD
 
   - platform: template
+    device_id: dev_austragung
     name: "${name} Pelletverbrauch resetierbar gesamt"
     id: ${name}_Pelletverbrauch_resetierbar_gesamt
     unit_of_measurement: "kg"
@@ -50,6 +54,7 @@ sensor:
       return t * 1000.0f + kg;
 
   - platform: modbus_controller
+    device_id: dev_austragung
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Pelletverbrauch Gesamt"
     id: ${name}_Pelletverbrauch_Gesamt
@@ -64,6 +69,7 @@ sensor:
       - multiply: 0.1
 
   - platform: template
+    device_id: dev_austragung
     name: "${name} Pelletverbrauch Gesamt (kWh)"
     id: ${name}_Pelletverbrauch_Gesamt_kwh
     unit_of_measurement: "kWh"
@@ -78,6 +84,7 @@ sensor:
       return t * 1000.0f * pellet_kwh_per_kg;
 
   - platform: modbus_controller
+    device_id: dev_austragung
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Pelletlager Restbestand"
     id: ${name}_Pelletlager_Restbestand
@@ -93,6 +100,7 @@ sensor:
 
 switch:
   - platform: modbus_controller
+    device_id: dev_austragung
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Automatische Pelletsaustragung deaktivieren"
     id: ${name}_Automatische_Pelletsaustragung_deaktivieren
@@ -101,6 +109,7 @@ switch:
 
 number:
   - platform: modbus_controller
+    device_id: dev_austragung
     modbus_controller_id: ${modbus_controller_id}
     name: "${name} Pelletlager Mindestbestand"
     id: ${name}_Pelletlager_Mindestbestand
