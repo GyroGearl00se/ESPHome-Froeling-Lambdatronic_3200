@@ -4,9 +4,14 @@ In diesem Ordner liegen optionale **Home Assistant Packages** für die Fröling 
 
 | Datei | Funktion | Passende Dashboard-Ansicht |
 |---|---|---|
-| `froeling_tankbuch.yaml` | Pellet-Tankbuch, Preis-Verlauf (`€/t`, `€/kWh` fürs Energy Dashboard) & Reset-Erkennung | `ha_dashboard/view_dashboard_tankbuch.yaml` |
+| `froeling_tankbuch.yaml` | Pellet-Tankbuch inkl. optionaler Rechnungsnummer, Preis-Verlauf (`€/t`, `€/kWh`) & Reset-Erkennung | `ha_dashboard/view_dashboard_tankbuch.yaml` |
 | `froeling_wartungsbuch.yaml` | Wartungs- & Reinigungsbuch (Komplettreinigung, Zyklon, Kaminkehrer, Betriebsstunden & Kosten) | `ha_dashboard/view_dashboard_wartung.yaml` |
-| `froeling_push.yaml` | Push-Benachrichtigungs-Center für bis zu 3 frei wählbare Geräte (Störungen, Druck, Asche, Pellets, Mischer) | `ha_dashboard/view_dashboard_wartung.yaml` |
+| `froeling_push.yaml` | Push-Benachrichtigungen für bis zu 3 frei wählbare Geräte (Störungen, Druck, Asche, Pellets, Mischer) | `ha_dashboard/view_dashboard_wartung.yaml` |
+| `froeling_puffer_zyklen.yaml` | Optional: Ø Heizdauer & Ø Puffer-Reichweite aus den letzten 30 Zyklen | automatisch in `ha_dashboard_2026.yaml` |
+| `froeling_pellet_marktpreis.yaml` | Optional: Tagesgenauer HeizPellets24-Marktpreis (€/t, ohne API-Key) als Vergleichslinie im Tankbuch | automatisch in `ha_dashboard_2026.yaml` |
+| `froeling_witterung.yaml` | Optional: Heizgradtage (HGT nach VDI 2067) & witterungsbereinigter Verbrauch (`kWh/HGT`) | automatisch in `ha_dashboard_2026.yaml` |
+
+> Alle Packages sind komplett optional. Die passenden Karten im `ha_dashboard_2026.yaml` blenden sich automatisch ein, sobald das jeweilige Package vorhanden ist.
 
 ---
 

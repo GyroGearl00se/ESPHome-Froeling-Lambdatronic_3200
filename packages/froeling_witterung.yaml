@@ -1,0 +1,50 @@
+# Fröling Witterungs- & Verbrauchs-Korrelation (optionales HA Package)
+# Ablageort: /config/packages/froeling_witterung.yaml
+# Berechnet Heizgradtage (HGT nach VDI 2067, Heizgrenze 15 °C / 20 °C)
+# sowie den witterungsbereinigten Pelletverbrauch (kWh/HGT).
+# Voraussetzung: sensor.froeling_aussentemperatur + sensor.froeling_pelletverbrauch_gesamt_kwh
+
+sensor:
+  - platform: integration
+    source: sensor.froling_heizgrad_rate
+    name: "Fröling Heizgradtage gesamt"
+    unique_id: froeling_heizgradtage_gesamt
+    unit_time: d
+    round: 2
+    method: trapezoidal
+
+utility_meter:
+  froeling_heizgradtage_monatlich:
+    name: "Fröling Heizgradtage monatlich"
+    source: sensor.froling_heizgradtage_gesamt
+    cycle: monthly
+
+  froeling_pellet_kwh_monatlich:
+    name: "Fröling Pelletverbrauch kWh monatlich"
+    source: sensor.froeling_pelletverbrauch_gesamt_kwh
+    cycle: monthly
+
+template:
+  - sensor:
+      - name: "Fröling Heizgrad-Rate"
+        unique_id: froeling_heizgrad_rate
+        unit_of_measurement: "K"
+        state_class: measurement
+        icon: mdi:weather-snowy-rainy
+        availability: "{{ states('sensor.froeling_aussentemperatur') | is_number }}"
+        state: >
+          {% set t = states('sensor.froeling_aussentemperatur') | float(20) %}
+          {{ (20.0 - t) | round(2) if t < 15.0 else 0.0 }}
+
+      - name: "Fröling Verbrauch pro Heizgradtag"
+        unique_id: froeling_verbrauch_pro_hgt
+        unit_of_measurement: "kWh/HGT"
+        state_class: measurement
+        icon: mdi:chart-bell-curve-cumulative
+        availability: >
+          {{ (states('sensor.froling_heizgradtage_monatlich') | float(0)) >= 5
+             and (states('sensor.froling_pelletverbrauch_kwh_monatlich') | float(0)) > 0 }}
+        state: >
+          {% set kwh = states('sensor.froling_pelletverbrauch_kwh_monatlich') | float(0) %}
+          {% set hgt = states('sensor.froling_heizgradtage_monatlich') | float(0) %}
+          {{ (kwh / hgt) | round(2) }}

@@ -1,0 +1,44 @@
+# HeizPellets24 Marktpreis-Tracker (optionales HA Package)
+# Ablageort: /config/packages/froeling_pellet_marktpreis.yaml
+# Loggt den durchschnittlichen Pelletpreis (EUR/t, 6 t lose) fuer Deutschland
+# alle 6 Stunden in den HA-Langzeitstatistiken (kein API-Key noetig).
+
+rest:
+  - resource: "https://www.heizpellets24.de/pelletpreise"
+    scan_interval: 21600
+    timeout: 20
+    headers:
+      User-Agent: "Mozilla/5.0 (HomeAssistant)"
+    sensor:
+      - name: "HeizPellets24 Pelletpreis Deutschland"
+        unique_id: heizpellets24_pelletpreis_deutschland
+        unit_of_measurement: "€/t"
+        state_class: measurement
+        icon: mdi:chart-line
+        value_template: >
+          {% set m = value | regex_findall('liegt heute \(\d{2}\.\d{2}\.\d{4}\) bei (\d{2,4},\d{2})') %}
+          {% if m %}
+            {{ m[0] | replace(',', '.') | float | round(2) }}
+          {% else %}
+            {{ this.state if this is defined and (this.state | is_number) else 'unavailable' }}
+          {% endif %}
+
+  # Optional: Bundesland-Preis (URL z. B. /pelletpreise/bayern, /baden-wuerttemberg, /nrw ...)
+  # - resource: "https://www.heizpellets24.de/pelletpreise/bayern"
+  #   scan_interval: 21600
+  #   timeout: 20
+  #   headers:
+  #     User-Agent: "Mozilla/5.0 (HomeAssistant)"
+  #   sensor:
+  #     - name: "HeizPellets24 Pelletpreis Region"
+  #       unique_id: heizpellets24_pelletpreis_region
+  #       unit_of_measurement: "€/t"
+  #       state_class: measurement
+  #       icon: mdi:chart-line
+  #       value_template: >
+  #         {% set m = value | regex_findall('liegt heute \(\d{2}\.\d{2}\.\d{4}\) bei (\d{2,4},\d{2})') %}
+  #         {% if m %}
+  #           {{ m[0] | replace(',', '.') | float | round(2) }}
+  #         {% else %}
+  #           {{ this.state if this is defined and (this.state | is_number) else 'unavailable' }}
+  #         {% endif %}

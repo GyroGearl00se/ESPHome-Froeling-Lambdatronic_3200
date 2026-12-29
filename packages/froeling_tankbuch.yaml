@@ -47,6 +47,11 @@ input_text:
     max: 120
     icon: mdi:truck-delivery-outline
 
+  froeling_betankung_rechnungsnr:
+    name: "Fröling Betankung Rechnungsnummer"
+    max: 60
+    icon: mdi:receipt-text-outline
+
 script:
   froeling_pellet_betankung_speichern:
     alias: "Fröling: Pellet-Betankung speichern"
@@ -65,6 +70,7 @@ script:
           kg: "{{ states('input_number.froeling_betankung_menge_kg') | float(0) | round(0) | int }}"
           preis: "{{ states('input_number.froeling_betankung_preis_eur') | float(0) | round(2) }}"
           notiz: "{{ states('input_text.froeling_betankung_lieferant') | trim }}"
+          rechnungsnr: "{{ states('input_text.froeling_betankung_rechnungsnr') | trim }}"
       - action: input_number.set_value
         target:
           entity_id: input_number.froeling_betankung_menge_kg
@@ -77,7 +83,9 @@ script:
           value: 0
       - action: input_text.set_value
         target:
-          entity_id: input_text.froeling_betankung_lieferant
+          entity_id:
+            - input_text.froeling_betankung_lieferant
+            - input_text.froeling_betankung_rechnungsnr
         data:
           value: ""
 
@@ -87,6 +95,25 @@ script:
     mode: single
     sequence:
       - event: froeling_pellet_betankung_loeschen
+
+  froeling_pellet_rechnungsnr_nachtragen:
+    alias: "Fröling: Rechnungsnummer nachtragen"
+    icon: mdi:receipt-text-edit-outline
+    mode: single
+    sequence:
+      - condition: template
+        value_template: >
+          {{ (states('input_text.froeling_betankung_rechnungsnr') | trim) != ''
+             and states('input_datetime.froeling_betankung_datum') not in ['unknown', 'unavailable', ''] }}
+      - event: froeling_pellet_betankung_rechnungsnr
+        event_data:
+          datum: "{{ states('input_datetime.froeling_betankung_datum') }}"
+          rechnungsnr: "{{ states('input_text.froeling_betankung_rechnungsnr') | trim }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.froeling_betankung_rechnungsnr
+        data:
+          value: ""
 
 automation:
   # Merkt sich automatisch das Datum, sobald der resetierbare Pelletzähler auf 0 zurückgesetzt wird
@@ -116,6 +143,8 @@ template:
         event_type: froeling_pellet_betankung_hinzufuegen
       - trigger: event
         event_type: froeling_pellet_betankung_loeschen
+      - trigger: event
+        event_type: froeling_pellet_betankung_rechnungsnr
     sensor:
       - name: "Fröling Pellet-Tankbuch"
         unique_id: froeling_pellet_tankbuch
@@ -143,9 +172,30 @@ template:
                 'preis': preis | round(2),
                 'eur_pro_t': eur_t,
                 'ct_kwh': ct_kwh,
-                'notiz': trigger.event.data.notiz | default('', true)
+                'notiz': trigger.event.data.notiz | default('', true),
+                'rechnungsnr': trigger.event.data.rechnungsnr | default('', true)
               } %}
               {{ alt + [neu] }}
+            {% elif trigger.event.event_type == 'froeling_pellet_betankung_rechnungsnr' %}
+              {% set target_d = trigger.event.data.datum | string %}
+              {% set new_rn = trigger.event.data.rechnungsnr | default('', true) | string %}
+              {% set ns = namespace(out=[]) %}
+              {% for e in alt %}
+                {% if e.datum == target_d %}
+                  {% set ns.out = ns.out + [{
+                    'datum': e.datum,
+                    'kg': e.kg,
+                    'preis': e.preis,
+                    'eur_pro_t': e.eur_pro_t,
+                    'ct_kwh': e.get('ct_kwh', e.get('ct_pro_kwh', 0)),
+                    'notiz': e.get('notiz', ''),
+                    'rechnungsnr': new_rn
+                  }] %}
+                {% else %}
+                  {% set ns.out = ns.out + [e] %}
+                {% endif %}
+              {% endfor %}
+              {{ ns.out }}
             {% elif trigger.event.event_type == 'froeling_pellet_betankung_loeschen' %}
               {{ alt[:-1] if (alt | length) > 0 else [] }}
             {% else %}

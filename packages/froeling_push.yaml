@@ -262,6 +262,7 @@ automation:
         entity_id:
           - binary_sensor.froeling_kessel_storung
           - binary_sensor.froeling_fehler_aktiv
+        from: "on"
         to: "off"
         for:
           minutes: 2

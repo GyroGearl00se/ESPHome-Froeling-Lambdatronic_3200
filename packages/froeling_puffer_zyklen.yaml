@@ -1,0 +1,142 @@
+# Fröling Heiz- & Puffer-Zyklus Statistik (optionales HA Package)
+# Ablageort: /config/packages/froeling_puffer_zyklen.yaml
+# Misst automatisch Ø Heizdauer und Ø Puffer-Reichweite aus den letzten 30 Zyklen.
+# Voraussetzung: binary_sensor.froeling_kesselzustand_heizen (Standard aus kessel.yaml)
+
+script:
+  froeling_puffer_statistik_reset:
+    alias: "Fröling: Puffer-Zyklus-Statistik zurücksetzen"
+    icon: mdi:restart
+    sequence:
+      - event: froeling_puffer_zyklen_reset
+
+template:
+  - trigger:
+      - trigger: state
+        entity_id: binary_sensor.froeling_kesselzustand_heizen
+        from: "off"
+        to: "on"
+        for:
+          minutes: 2
+        id: heat_start
+      - trigger: state
+        entity_id: binary_sensor.froeling_kesselzustand_heizen
+        from: "on"
+        to: "off"
+        for:
+          minutes: 2
+        id: heat_end
+      - trigger: event
+        event_type: froeling_puffer_zyklen_reset
+        id: reset
+    sensor:
+      - name: "Fröling Puffer Zyklen Speicher"
+        unique_id: froeling_puffer_zyklen_speicher
+        icon: mdi:chart-timeline-variant
+        state: >
+          {% if trigger.id == 'reset' %}
+            0
+          {% else %}
+            {% set hl = this.attributes.get('heat_list', []) | default([], true) %}
+            {{ hl | length }}
+          {% endif %}
+        attributes:
+          heat_list: >
+            {% if trigger.id == 'reset' %}
+              {{ [] }}
+            {% else %}
+              {% set cur = this.attributes.get('heat_list', []) | default([], true) %}
+              {% set ls = this.attributes.get('last_start', '') %}
+              {% if trigger.id == 'heat_end' and ls %}
+                {% set dur = ((now() - as_datetime(ls)).total_seconds() / 60) | round(1) %}
+                {% if dur >= 15 and dur <= 1440 %}
+                  {{ (cur + [dur])[-30:] }}
+                {% else %}
+                  {{ cur }}
+                {% endif %}
+              {% else %}
+                {{ cur }}
+              {% endif %}
+            {% endif %}
+          pause_list: >
+            {% if trigger.id == 'reset' %}
+              {{ [] }}
+            {% else %}
+              {% set cur = this.attributes.get('pause_list', []) | default([], true) %}
+              {% set le = this.attributes.get('last_end', '') %}
+              {% if trigger.id == 'heat_start' and le %}
+                {% set dur = ((now() - as_datetime(le)).total_seconds() / 60) | round(1) %}
+                {% if dur >= 30 and dur <= 10080 %}
+                  {{ (cur + [dur])[-30:] }}
+                {% else %}
+                  {{ cur }}
+                {% endif %}
+              {% else %}
+                {{ cur }}
+              {% endif %}
+            {% endif %}
+          last_start: >
+            {% if trigger.id == 'reset' %}
+              ""
+            {% elif trigger.id == 'heat_start' %}
+              {{ (now() - timedelta(minutes=2)).isoformat() }}
+            {% else %}
+              {{ this.attributes.get('last_start', '') }}
+            {% endif %}
+          last_end: >
+            {% if trigger.id == 'reset' %}
+              ""
+            {% elif trigger.id == 'heat_end' %}
+              {{ (now() - timedelta(minutes=2)).isoformat() }}
+            {% else %}
+              {{ this.attributes.get('last_end', '') }}
+            {% endif %}
+
+  - sensor:
+      - name: "Fröling Kessel Heizdauer Durchschnitt"
+        unique_id: froeling_kessel_heizdauer_durchschnitt
+        unit_of_measurement: "h"
+        state_class: measurement
+        icon: mdi:fire-circle
+        availability: "{{ (state_attr('sensor.froling_puffer_zyklen_speicher', 'heat_list') or []) | length > 0 }}"
+        state: >
+          {% set hl = state_attr('sensor.froling_puffer_zyklen_speicher', 'heat_list') | default([], true) %}
+          {{ ((hl | sum / (hl | length)) / 60) | round(2) }}
+        attributes:
+          formatiert: >
+            {% set hl = state_attr('sensor.froling_puffer_zyklen_speicher', 'heat_list') | default([], true) %}
+            {% if hl | length > 0 %}
+              {% set m = (hl | sum / (hl | length)) | round(0) | int %}
+              {{ (m // 60) }} h {{ '%02d' | format(m % 60) }} min
+            {% else %}–{% endif %}
+          letzte_formatiert: >
+            {% set hl = state_attr('sensor.froling_puffer_zyklen_speicher', 'heat_list') | default([], true) %}
+            {% if hl | length > 0 %}
+              {% set m = (hl[-1]) | round(0) | int %}
+              {{ (m // 60) }} h {{ '%02d' | format(m % 60) }} min
+            {% else %}–{% endif %}
+          zyklen: "{{ (state_attr('sensor.froling_puffer_zyklen_speicher', 'heat_list') or []) | length }}"
+
+      - name: "Fröling Puffer Entladedauer Durchschnitt"
+        unique_id: froeling_puffer_entladedauer_durchschnitt
+        unit_of_measurement: "h"
+        state_class: measurement
+        icon: mdi:battery-clock-outline
+        availability: "{{ (state_attr('sensor.froling_puffer_zyklen_speicher', 'pause_list') or []) | length > 0 }}"
+        state: >
+          {% set pl = state_attr('sensor.froling_puffer_zyklen_speicher', 'pause_list') | default([], true) %}
+          {{ ((pl | sum / (pl | length)) / 60) | round(2) }}
+        attributes:
+          formatiert: >
+            {% set pl = state_attr('sensor.froling_puffer_zyklen_speicher', 'pause_list') | default([], true) %}
+            {% if pl | length > 0 %}
+              {% set m = (pl | sum / (pl | length)) | round(0) | int %}
+              {{ (m // 60) }} h {{ '%02d' | format(m % 60) }} min
+            {% else %}–{% endif %}
+          letzte_formatiert: >
+            {% set pl = state_attr('sensor.froling_puffer_zyklen_speicher', 'pause_list') | default([], true) %}
+            {% if pl | length > 0 %}
+              {% set m = (pl[-1]) | round(0) | int %}
+              {{ (m // 60) }} h {{ '%02d' | format(m % 60) }} min
+            {% else %}–{% endif %}
+          zyklen: "{{ (state_attr('sensor.froling_puffer_zyklen_speicher', 'pause_list') or []) | length }}"
